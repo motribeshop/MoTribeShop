@@ -105,8 +105,8 @@ function seed(){const so=(k,n,h,u,st)=>({k,n,handle:h,url:u,followers:0,reach:0,
 return{v:3,customers:[],orders:[],expenses:[],boosts:[],goals:{target:500000,lift:25,camp:{name:'December 2026 campaign',start:'2026-11-26',end:'2026-12-31',target:500000,units:674}},biz:{name:'Mo Tribe',email:'',phone:'+233 26 613 3630',showroom:'Golf Hills St, Achimota, Accra',hours:'Mon to Sat, 8am to 8pm. Sunday closed.'},chk:{},log:[],snaps:[],stock:[],know:[],
 socials:[so('ig','Instagram','@motribeshop','https://www.instagram.com/motribeshop/'),so('fb','Facebook','motribeshop','https://www.facebook.com/motribeshop/'),so('tt','TikTok','@motribeshop','https://www.tiktok.com/@motribeshop'),so('yt','YouTube','@MoTribeShop','https://www.youtube.com/@MoTribeShop'),so('th','Threads','@motribeshop','https://www.threads.com/@motribeshop'),so('web','Website','motribeshop.com','https://motribeshop.com/','Rebuild planned Jan 2027'),so('wa','WhatsApp chat','+233 26 613 3630','https://wa.me/233266133630','Manual updates'),so('wc','WhatsApp catalogue','Mo Tribe catalogue','https://wa.me/c/233266133630','Manual updates'),so('gbp','Google Business Profile','Mo Tribe, Achimota','','To update'),so('gm','Google Maps','Golf Hills St, Achimota','','To update')]}}
 let S,A;
-function load(){try{const j=localStorage.getItem(KEY);if(j){S=JSON.parse(j);return}}catch(e){}S=seed()}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}A=calc();syQueue()}
+function load(){S=seed();S.stockSeeded=true}
+function save(){A=calc();syQueue()}
 const cat=i=>(S.stock.find(s=>s.n==i)||{}).cat||'Other';
 function calc(){const o=S.orders.filter(x=>x.s!='Cancelled'),tot=x=>x.q*x.p,g=f=>{const m={};o.forEach(x=>{const k=f(x);if(k===''||k==null)return;m[k]=m[k]||{v:0,n:0};m[k].v+=tot(x);m[k].n++});return m};
 const cs={};S.customers.forEach(c=>cs[c.id]={o:[],spend:0,refs:0});o.forEach(x=>{const c=cs[x.c];if(c){c.o.push(x);c.spend+=tot(x)}});S.customers.forEach(c=>{if(c.ref&&cs[c.ref])cs[c.ref].refs++});
@@ -267,7 +267,7 @@ else if(k=='tecx')window.open('https://www.tecxfra.com/','tecxfra','noopener,wid
 else if(k=='export')modal(`<h2>Export</h2>${true?`<p class="sub">Download your data, including every edit you have made.</p><div class="tools"><button class="btn" data-a="dl:json">Everything (JSON backup)</button><button class="btn alt" data-a="dl:orders">Orders (CSV)</button><button class="btn alt" data-a="dl:cust">Customers (CSV)</button><button class="btn alt" data-a="dl:exp">Expenses (CSV)</button></div>`:'<p class="sub">Downloads are available when this page is opened in the Claude app or on claude.ai.</p>'}`);
 else if(k=='dl'){const cu=id=>(S.customers.find(c=>c.id==id)||{}).name;if(v=='json')dlf('motribe-command-centre.json',JSON.stringify(S,null,1));if(v=='orders')dlf('motribe-orders.csv',csvOut(['date','customer','item','qty','unit_price','total','status','source','type','lane','boost'],S.orders.map(o=>[o.d,cu(o.c),o.i,o.q,o.p,o.q*o.p,o.s,o.src,o.k,o.l,o.b])));if(v=='cust')dlf('motribe-customers.csv',csvOut(['name','city','lane','level','orders','spend','last_order','referrals'],S.customers.map(c=>[c.name,c.city,c.lane,lvName(lvl(c)),A.cs[c.id].o.length,A.cs[c.id].spend,A.cs[c.id].last,A.cs[c.id].refs])));if(v=='exp')dlf('motribe-expenses.csv',csvOut(['date','category','amount','note'],S.expenses.map(e=>[e.d,e.cat,e.amt,e.note])))}
 else if(k=='reset')modal('<h2>Clear everything and start blank?</h2><p>Every edit, new customer, order and expense you have added will be lost.</p><div class="tools"><button class="btn bad" data-a="reset2">Reset</button><button class="btn alt" data-a="close">Keep my data</button></div>');
-else if(k=='reset2'){try{localStorage.removeItem(KEY)}catch(e){}load();A=calc();closeM();chat=[];render()}
+else if(k=='reset2'){load();A=calc();closeM();chat=[];render();save()}
 else if(k=='csv'){const L=$('#csv').value.trim().split('\n').map(l=>l.split(',').map(x=>x.trim())),h=(L.shift()||[]).map(x=>x.toLowerCase());let n=0;L.forEach(r=>{const g=c=>r[h.indexOf(c)],s=S.socials.find(x=>x.n.toLowerCase()==String(g('platform')||'').toLowerCase());if(!s)return;s.followers=+g('followers')||0;s.reach=+g('reach')||0;s.eng=+g('engagement')||0;s.posts=+g('posts')||0;s.status='Metricool connected';s.upd=T;S.snaps.push({d:T,n:s.n,followers:s.followers,reach:s.reach,eng:s.eng,posts:s.posts});n++});refresh();modal(`<h2>Import done</h2><p>${n} platforms updated. Check the cards on this page.</p>`)}}
 document.addEventListener('click',e=>{if(e.target.id=='modal'){closeM();return}const t=e.target.closest('[data-t],[data-c],[data-d],[data-e],[data-a]');if(!t)return;const d=t.dataset;if(d.c)profile(d.c);else if(d.d)open(d.d);else if(d.e){const[k,...r]=d.e.split(':');edit(k,r.join(':'))}else if(d.a)act(d.a);else if(d.t){cur=d.t;render();scrollTo(0,0)}});
 document.addEventListener('keydown',e=>{if(e.key=='Escape')closeM()});
@@ -347,7 +347,7 @@ function syInit(){try{if(!window.supabase||!window.supabase.createClient){SY.st=
 SY.sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});SY.st='out';
 SY.sb.auth.getSession().then(({data})=>{if(data&&data.session){SY.user=data.session.user;SY.st='in';syPull(true)}else rs()}).catch(()=>{SY.st='err';SY.msg='Could not reach the cloud from here.';rs()});
 SY.sb.auth.onAuthStateChange((ev,s)=>{if(ev=='SIGNED_IN'&&s&&!SY.user){SY.user=s.user;SY.st='in';syPull(true)}})}catch(e){SY.st='nolib'}}
-function syAdopt(row){S=syFix(row.data);ensureStock();ensureMore();SY.ver=row.version;lss(row.version);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}A=calc();SY.last=new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});SY.st='in';SY.msg='Loaded the latest from the cloud.';render()}
+function syAdopt(row){S=syFix(row.data);ensureStock();ensureMore();SY.ver=row.version;lss(row.version);A=calc();SY.last=new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});SY.st='in';SY.msg='Loaded the latest from the cloud.';render()}
 async function syPull(first){if(!SY.sb||!SY.user)return;syMetrics();SY.msg='Checking the cloud...';rs();
 const{data,error}=await SY.sb.from('cc_state').select('data,version').eq('id','main').maybeSingle();
 if(error){SY.st=/permission|denied|row-level|42501/i.test(error.message)?'denied':'err';SY.msg=error.message;rs();return}
@@ -369,11 +369,7 @@ else if(k=='syout'){await SY.sb.auth.signOut();SY.user=null;SY.st='out';SY.msg='
 else if(k=='sypush')syPush();else if(k=='sypull')syPull(false)
 else if(k=='syover')syPush(true).then(closeM);
 else if(k=='syuse'){if(SY.pendingRow)syAdopt(SY.pendingRow);closeM()}}catch(e){SY.msg='Could not reach the cloud from here.';rs()}}
-const syPanel=()=>{const s=SY.st,u=SY.user;let b;
-if(s=='nolib')b='<p class="sub">Cloud sync turns on when this page is opened from your own web address, such as your GitHub Pages link. In this preview records are saved on this device only. Use Export and backup in the meantime.</p>';
-else if(!u)b=`<p class="sub">Sign in with an email on the Mo Tribe access list. Records then save to the cloud automatically and open on any device.</p><input type="email" id="sbem" placeholder="you@example.com" value="${esc(SY.email)}" autocomplete="email"><div class="tools"><button class="btn" data-a="sysend">Email me a sign-in link</button></div>${SY.codeSent?'<input id="sbco" inputmode="numeric" placeholder="6-digit code, if your email shows one"><div class="tools"><button class="btn alt" data-a="syver">Verify code</button></div>':''}`;
-else b=`<ul class="list"><li><div>Signed in<em>${esc(u.email)}</em></div><button class="btn alt sm" data-a="syout">Sign out</button></li><li><div>Status<em>${s=='denied'?'This email is not on the Mo Tribe access list yet. Ask the owner to add it.':s=='conflict'?'Newer changes exist in the cloud.':s=='err'?'Problem: '+esc(SY.msg):'Connected'+(SY.last?', last synced '+SY.last:'')+(SY.ver?', version '+SY.ver:'')}</em></div></li></ul><div class="tools"><button class="btn" data-a="sypush">Save to cloud now</button><button class="btn alt" data-a="sypull">Load latest from cloud</button>${s=='conflict'?'<button class="btn bad" data-a="syover">Replace cloud with this device</button>':''}</div>`;
-return`<section class="panel"><h2>Cloud storage</h2><p class="sub">Private Mo Tribe database. Only people on the access list can read or write it.</p>${b}${SY.msg&&u&&s=='in'?'<p class="sub">'+esc(SY.msg)+'</p>':!u?'<p class="sub">'+esc(SY.msg)+'</p>':''}</section>`};
+const syPanel=()=>`<section class="panel"><h2>Cloud storage</h2><p class="sub">Every record is stored in Supabase. Any device that opens this link shows the same records.</p><p class="sub">${SY.st=='err'||SY.st=='denied'?'Problem: '+esc(SY.msg):'Saved'+(SY.last?' at '+SY.last:'')+(SY.ver?', version '+SY.ver:'')}</p><div class="tools"><button class="btn" data-a="sypull">Reload from Supabase</button></div></section>`;
 
 const MCS={"instagram":[["2026-10-29",null,791,null,4,4],["2026-10-30",null,355,null,2,3],["2026-10-31",null,115,null,1,1],["2026-11-01",null,278,null,1,4],["2026-11-02",null,471,null,2,0],["2026-11-03",null,366,null,2,3],["2026-11-04",null,600,null,5,0],["2026-11-05",null,524,null,1,6],["2026-11-06",null,309,null,2,1],["2026-11-07",null,188,null,1,0],["2026-11-08",null,18,null,1,2],["2026-11-09",null,47,null,1,2],["2026-11-10",null,16,null,1,2],["2026-11-11",null,73,null,1,0],["2026-11-12",null,62,null,1,2],["2026-11-13",null,155,null,1,1],["2026-11-14",null,32,null,0,0],["2026-11-15",null,140,null,0,1],["2026-11-16",null,352,null,0,0],["2026-11-17",null,61,null,1,1],["2026-11-18",null,382,null,1,0],["2026-11-19",null,48,null,1,2],["2026-11-20",null,68,null,3,2],["2026-11-21",null,421,null,0,2],["2026-11-22",null,29,13,0,0],["2026-11-23",null,352,193,2,0],["2026-11-24",null,133,59,2,0],["2026-11-25",null,366,138,0,2],["2026-11-26",15885,151,96,0,1],["2026-11-27",15885,266,72,null,null]],"facebook":[["2026-10-29",14240,3362],["2026-10-30",14243,4720],["2026-10-31",14243,2511],["2026-11-01",14243,22],["2026-11-02",14243,1371],["2026-11-03",14244,4696],["2026-11-04",14246,4304],["2026-11-05",14246,2238],["2026-11-06",14246,2984],["2026-11-07",14247,2948],["2026-11-08",14247,46],["2026-11-09",14247,26],["2026-11-10",14247,11],["2026-11-11",14247,14],["2026-11-12",14247,15],["2026-11-13",14247,7],["2026-11-14",14247,9],["2026-11-15",14247,11],["2026-11-16",14247,12],["2026-11-17",14247,72],["2026-11-18",14246,24],["2026-11-19",14246,17],["2026-11-20",14244,15],["2026-11-21",14244,5199],["2026-11-22",14244,42],["2026-11-23",14243,3055],["2026-11-24",14243,3024],["2026-11-25",14243,4166],["2026-11-26",14244,3508],["2026-11-27",14244,2853]],"tiktok":[["2026-11-26",2528],["2026-11-27",2528]],"youtube":[["2026-11-28",18]],"gbp":[["2026-10-29",1,0,2],["2026-10-30",1,0,0],["2026-10-31",1,0,4],["2026-11-01",1,0,0],["2026-11-03",0,0,9],["2026-11-06",1,0,0],["2026-11-09",0,0,3],["2026-11-10",0,0,3],["2026-11-12",1,0,0],["2026-11-13",0,0,9],["2026-11-14",0,0,8],["2026-11-15",2,0,0],["2026-11-16",0,0,1],["2026-11-17",0,0,9],["2026-11-18",0,0,6],["2026-11-21",0,0,1],["2026-11-23",0,1,0],["2026-11-24",0,0,1],["2026-11-25",0,0,2]]};
 /* ===== v5: Metricool dashboard, WhatsApp, campaign, AI knowledge ===== */
@@ -544,7 +540,7 @@ return`<section class="panel"><div class="ph"><div><h2>WhatsApp, run from here</
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[data-w]');if(!a)return;const[c,o,step]=a.dataset.w.split('|');S.wlog=S.wlog||[];S.wlog.push({c,o,step,d:T});save();setTimeout(render,700)},true);
 /* stock */
 const STK=[['Fugu fabric, 6 yards (\u20B5750)','Fabric',59,750,540],['Fugu fabric, 6 yards (\u20B5850)','Fabric',6,850,400],['Fugu fabric, 6 yards (\u20B51,100)','Fabric',10,1100,750],['Fugu fabric, 4 yards (\u20B5500)','Fabric',35,500,360],['Fugu fabric, 4 yards (\u20B5570)','Fabric',0,570,440],['Fugu fabric, 4 yards (\u20B5750)','Fabric',4,750,540],['Fugu fabric, 2 yards (\u20B5250)','Fabric',25,250,180],['Posara clutch','Clutch',28,450,190],['Nasika bag, big','Bag',51,700,310],['Nasika bag, small','Bag',39,600,220],['Zahara bag, small','Bag',92,500,200],['Zahara bag, corporate big','Bag',10,600,280],['Fugu Ethnical bag','Bag',9,700,320],['Back pack, big','Bag',3,850,320,'Cost 320 was given once for both back packs. Confirm each.'],['Back pack, small','Bag',2,600,320,'Cost 320 was given once for both back packs. Confirm each.']];
-function ensureStock(){if(!S.stock.length&&!S.stockSeeded){S.stock=STK.map(x=>({n:x[0],cat:x[1],q:x[2],min:3,cost:x[4],price:x[3],lead:0,note:x[5]||''}));S.stockSeeded=true;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}}
+function ensureStock(){if(!S.stock.length&&!S.stockSeeded){S.stock=STK.map(x=>({n:x[0],cat:x[1],q:x[2],min:3,cost:x[4],price:x[3],lead:0,note:x[5]||''}));S.stockSeeded=true;}}
 function ensureMore(){S.prefs=S.prefs||{help:true,welcome:true,waDaily:15};S.wlog=S.wlog||[];S.socials.forEach(s=>{if(s.k=='gbp'&&!s.url)s.url='https://business.google.com/';if(s.k=='gm')s.url='https://www.google.com/maps/place/Mo+Tribe/@5.6269533,-0.2305612,1127m/data=!3m2!1e3!4b1!4m6!3m5!1s0xfdf996162592d57:0xe7e9526090dda3dd!8m2!3d5.626948!4d-0.2279809!16s%2Fg%2F11h4y5fvzr';if(s.k=='wa'||s.k=='wc')s.status='In use daily'});if(S.biz)S.biz.name='Mo Tribe'}
 function mAct(k,v){if(k=='mcrefresh')lvLoad();else if(k=='calm'){if(v=='0')LIVE.cm=T.slice(0,7);else{const[y,m]=LIVE.cm.split('-').map(Number),d=new Date(y,m-1+(+v),1);LIVE.cm=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}render()}
 else if(k=='calday'){LIVE.sel=LIVE.sel==v?'':v;render()}
@@ -621,7 +617,7 @@ AL.customers.lane=['lane','region','market'];Object.assign(AL.customers,{email:[
 const _vd=V.debtors;V.debtors=()=>{const o=S.customers.filter(c=>+c.owed0).sort((a,b)=>b.owed0-a.owed0),ow=o.filter(c=>c.owed0>0);return _vd()+`<section class="panel"><div class="ph"><div><h2>Opening balances from the old invoice system</h2><p class="sub">${ow.length} customers owe ${fm(sum(ow,c=>c.owed0))}. Negative amounts are credit held for the customer. Clear a balance by editing the customer.</p></div></div>${o.length?tbl(['Customer','Phone','~Balance','Notes'],o.map(c=>['',[cn(c.id),esc(c.phone||''),(c.owed0<0?'<span class="chip g">credit</span> ':'')+fm(Math.abs(c.owed0)),esc(String(c.notes||'').slice(0,80))]])):'<p class="sub">No opening balances loaded.</p>'}</section>`};
 
 /* ===== v10: Excel and Sheets import, debtors import, one version ===== */
-const APP_VERSION='v13 \u00B7 30 Nov 2026';
+const APP_VERSION='v15 \u00B7 30 Nov 2026';
 Object.assign(AL.customers,{name:AL.customers.name.concat(['clientname','businessname','company']),phone:AL.customers.phone.concat(['contactnumber','contactno','phonenumber','telephone']),city:AL.customers.city.concat(['address']),notes:AL.customers.notes.concat(['phonenote','alsolistedas']),bal:AL.customers.bal.concat(['balanceowed','amountowed'])});
 AL.debtors={name:['clientname','name','customer','client','businessname'],phone:['contactnumber','phone','mobile','tel','number'],addr:['address','location'],inv:['unpaidinvoices','invoices','unpaid'],bal:['balanceowed','balance','owed','amountowed','amount']};
 TPL.debtors=['client name,contact number,address,unpaid invoices,balance owed','World Local Art,0536473138,Accra,1,39480'];
@@ -641,7 +637,7 @@ refresh();modal(`<h2>Debtors imported</h2><p><b>${add}</b> new customers, <b>${u
 const _di=doImport;doImport=function(){const ty=($('#itype')||{}).value,tx=($('#csvt')||{}).value||'';if(ty=='debtors'){if(!tx.trim()){modal('<h2>Nothing to import</h2><p>Choose a CSV or Excel file or paste the rows first.</p>');return}importDebtors(tx);return}_di()};
 const _vd10=V.debtors;V.debtors=()=>_vd10()+`<section class="panel"><h2>Import debtors</h2><p class="sub help">Upload a CSV or Excel file with Client Name, Contact Number, Address, Unpaid Invoices and Balance Owed. Customers are matched by phone number, so nobody is duplicated.</p><input type="file" id="dbf" accept=".csv,.tsv,.txt,.xlsx,.xls,.xlsm,.ods,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"> <span class="sub" id="dbn"></span><textarea id="dbt" rows="4" placeholder="Or paste the rows here, including the header line"></textarea><div class="tools"><button class="btn" data-a="dbimp">Import debtors</button><button class="btn alt" data-a="dbtpl">Download template</button></div></section>`;
 const _act10=act;act=function(k){if(k=='dbimp'){const t=($('#dbt')||{}).value||'';if(!t.trim()){modal('<h2>Nothing to import</h2><p>Choose a CSV or Excel file or paste the rows first.</p>');return}importDebtors(t);return}if(k=='dbtpl'){tpl('debtors');return}return _act10.apply(this,arguments)};
-(function(){const b=document.createElement('div');b.style.cssText='position:fixed;right:10px;bottom:6px;font:11px Montserrat,sans-serif;opacity:.55;pointer-events:none;z-index:5';b.textContent='Mo Tribe Command Centre \u00B7 '+APP_VERSION;document.body.appendChild(b)})();
+(function(){const b=document.createElement('div');b.style.cssText='text-align:right;padding:6px 12px 28px;font:11px Montserrat,sans-serif;opacity:.55';b.textContent='Mo Tribe Command Centre \u00B7 '+APP_VERSION;document.body.appendChild(b)})();
 
 /* ===== v11: one debtors system, search everywhere, customer ID and points, price tiers ===== */
 const sm=(a,f)=>a.reduce((t,x)=>t+(+f(x)||0),0);
@@ -694,7 +690,7 @@ document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.f
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.f=='df'){e.stopImmediatePropagation();F.df=t.value;const el=$('#dlist');if(el)el.innerHTML=dlist()}},true);
 
 /* every long dropdown in a form gets a search box (name or number) */
-new MutationObserver(()=>{document.querySelectorAll('#modal select:not([data-sf])').forEach(sl=>{sl.dataset.sf=1;if(sl.options.length<=12)return;[...sl.options].forEach(o=>{const c=S.customers.find(x=>x.id==o.value);if(c&&c.phone)o.textContent=c.name+' \u00B7 '+c.phone});const i=document.createElement('input');i.type='search';i.placeholder='Type to search by name or number';i.style.marginBottom='6px';i.addEventListener('input',()=>{const q=i.value.toLowerCase().trim(),d=q.replace(/\D/g,'');let f=null;[...sl.options].forEach(o=>{const t=o.textContent.toLowerCase(),m=!q||t.includes(q)||(d.length>=3&&t.replace(/\D/g,'').includes(d));o.hidden=!m;o.disabled=!m;if(m&&!f)f=o});if(f&&sl.selectedOptions[0]&&sl.selectedOptions[0].disabled)sl.value=f.value});sl.parentNode.insertBefore(i,sl)})}).observe(document.getElementById('modal'),{childList:true,subtree:true});
+new MutationObserver(()=>{document.querySelectorAll('#modal select:not([data-sf])').forEach(sl=>{sl.dataset.sf=1;return;[...sl.options].forEach(o=>{const c=S.customers.find(x=>x.id==o.value);if(c&&c.phone)o.textContent=c.name+' \u00B7 '+c.phone});const i=document.createElement('input');i.type='search';i.placeholder='Type to search by name or number';i.style.marginBottom='6px';i.addEventListener('input',()=>{const q=i.value.toLowerCase().trim(),d=q.replace(/\D/g,'');let f=null;[...sl.options].forEach(o=>{const t=o.textContent.toLowerCase(),m=!q||t.includes(q)||(d.length>=3&&t.replace(/\D/g,'').includes(d));o.hidden=!m;o.disabled=!m;if(m&&!f)f=o});if(f&&sl.selectedOptions[0]&&sl.selectedOptions[0].disabled)sl.value=f.value});sl.parentNode.insertBefore(i,sl)})}).observe(document.getElementById('modal'),{childList:true,subtree:true});
 
 /* ===== v12: outreach, grouped navigation, guide, sticky bars, endless lists ===== */
 const css=document.createElement('style');css.textContent='nav{display:block!important;padding:6px 0 8px!important}nav .gr,nav .sr{display:flex;gap:6px;overflow-x:auto}nav .sr{margin-top:6px;padding-top:6px;border-top:1px dashed var(--line)}nav .sr button{font-size:13px;padding:6px 12px}.stickybar{position:sticky;top:var(--navh,70px);z-index:5;background:var(--card);padding:8px 0 4px;border-bottom:1px solid var(--line);margin-bottom:8px}.stickybar .help{display:none!important}.gt.on{background:#D6A348!important;color:#0D0D0D!important;border-color:#D6A348!important}.tipbox ul{margin:6px 0}';document.head.appendChild(css);
@@ -811,6 +807,173 @@ const _vse3=V.settings;V.settings=()=>_vse3()+hcPanel();
 
 try{const th=localStorage.getItem('motribe_theme');if(th)document.documentElement.dataset.theme=th}catch(e){}
 load();ensureStock();if(!S.biz)S.biz=seed().biz;if(S.biz.name=='MoTribeShop')S.biz.name='Mo Tribe';if(!S.goals.camp)S.goals.camp=seed().goals.camp;ensureMore();A=calc();render();lvLoad();setInterval(lvLoad,900000);
-syInit();
 if(window.claude&&claude.use){claude.use('sample').then(s=>{smp=s;if(cur=='ai')render()}).catch(()=>{});claude.use('downloads').then(d=>{dl=d}).catch(()=>{})}
+
+/* ===== v15: Supabase is the only store. Same link, same records, on every device. ===== */
+(function(){
+const MK={customers:'id',orders:'id',expenses:'id',boosts:'id',stock:'id',socials:'k'};
+const kid=(k,x)=>x[MK[k]]||(k=='stock'?x.n:null)||JSON.stringify(x);
+const clone=o=>JSON.parse(JSON.stringify(o));
+const uni=(a,b)=>{const s=new Set();return[...(a||[]),...(b||[])].filter(x=>{const j=JSON.stringify(x);if(s.has(j))return false;s.add(j);return true})};
+/* only used if two devices save at the very same moment: nothing is dropped */
+function merge(cloud,loc){const out=clone(cloud);
+Object.keys(MK).forEach(k=>{const m=new Map();(cloud[k]||[]).forEach(x=>m.set(kid(k,x),x));(loc[k]||[]).forEach(x=>m.set(kid(k,x),clone(x)));out[k]=[...m.values()]});
+['log','wlog','snaps','know'].forEach(k=>{out[k]=uni(cloud[k],loc[k])});
+['biz','goals','prefs','chk','tiers','out'].forEach(k=>{if(loc[k]!==undefined)out[k]=clone(loc[k])});
+return out}
+function inPlace(m){Object.keys(m).forEach(k=>{if(Array.isArray(m[k])&&Array.isArray(S[k])){S[k].length=0;m[k].forEach(x=>S[k].push(x))}else S[k]=m[k]})}
+const stamp=()=>{SY.last=new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})};
+const denied=m=>/permission|denied|row-level|42501/i.test(m||'');
+SY.user={email:'shared'};
+
+/* full-screen cover until the records are loaded from Supabase, so nothing can be typed into a blank screen */
+const ov=document.createElement('div');ov.id='ccload';
+ov.style.cssText='position:fixed;inset:0;z-index:100;background:var(--bg,#fff);color:var(--ink,#111);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;overflow:auto';
+document.body.appendChild(ov);
+const cover=h=>{ov.innerHTML=h;ov.style.display='flex'};
+const uncover=()=>{ov.style.display='none'};
+const title='<h2 style="font-family:\'Playfair Display\',serif;margin:0">Mo Tribe Command Centre</h2>';
+
+syAdopt=function(row){inPlace(syFix(clone(row.data)));ensureStock();ensureMore();SY.ver=row.version;SY.dirty=false;A=calc();stamp();SY.st='in';SY.msg='';render()};
+
+syPull=async function(first,silent){
+if(!SY.sb||SY.busy)return;SY.busy=true;
+try{
+if(!silent){syMetrics();SY.msg='Checking...';rs()}
+const{data,error}=await SY.sb.from('cc_state').select('data,version').eq('id','main').maybeSingle();
+if(error){SY.st=denied(error.message)?'denied':'err';SY.msg=error.message;rs();return}
+if(!data){SY.st='err';SY.msg='No records found in Supabase.';rs();return}
+SY.st='in';
+if(SY.dirty){SY.busy=false;await syPush();return}
+if(data.version==SY.ver){if(!silent){SY.msg='Already up to date.';stamp()}rs();return}
+syAdopt(data)
+}catch(e){SY.st='err';SY.msg='Could not reach Supabase.';rs()}finally{SY.busy=false}};
+
+syPush=async function(force,retried){
+if(!SY.sb||!SY.loaded)return;
+if(SY.pushing){SY.again=true;return}
+SY.pushing=true;const seq=SY.seq||0;
+try{
+const pl={data:S,version:SY.ver+1,updated_by:'app',updated_at:new Date().toISOString()};let r,clash=false;
+if(SY.ver==0)r=await SY.sb.from('cc_state').insert({id:'main',...pl}).select('version');else r=await SY.sb.from('cc_state').update(pl).eq('id','main').eq('version',SY.ver).select('version');
+if(r.error){if(/duplicate|23505/i.test(r.error.message))clash=true;else{SY.st=denied(r.error.message)?'denied':'err';SY.msg=r.error.message;rs();return}}
+else if(!r.data||!r.data.length)clash=true;
+if(clash){
+if(retried){SY.st='err';SY.msg='Another device saved at the same moment. Tap Reload.';rs();return}
+const{data:row,error:e2}=await SY.sb.from('cc_state').select('data,version').eq('id','main').maybeSingle();
+if(e2||!row){SY.st='err';SY.msg=(e2&&e2.message)||'Could not read Supabase.';rs();return}
+inPlace(syFix(merge(syFix(clone(row.data)),S)));ensureStock();ensureMore();SY.ver=row.version;A=calc();render();
+SY.pushing=false;await syPush(false,true);return}
+SY.ver=pl.version;SY.st='in';stamp();SY.msg='';if((SY.seq||0)==seq)SY.dirty=false;rs()
+}catch(e){SY.st='err';SY.msg='No connection. Your last change is NOT saved yet. It will save by itself when the connection returns. Keep this page open.';rs()}
+finally{SY.pushing=false;if(SY.again){SY.again=false;setTimeout(()=>syPush(),300)}}};
+
+syQueue=function(){SY.seq=(SY.seq||0)+1;SY.dirty=true;if(!SY.loaded)return;clearTimeout(SY.t);SY.t=setTimeout(()=>syPush(),500)};
+
+syAct=function(k){
+if(k=='sypull'||k=='sygo'&&false)return syPull(false);
+if(k=='sypush'){SY.dirty=true;return syPush()}
+if(k=='sygo'){cur='settings';render();return}};
+
+/* first load, and the first-ever upload of the backup file */
+function importScreen(){
+cover(title+'<p><b>Your records are not in Supabase yet.</b></p><p class="sub" style="max-width:340px">Choose your latest backup file once. After this, every device that opens this link shows the same records.</p><input type="file" id="ccbk" accept=".json,application/json" style="max-width:300px"><p id="ccerr" style="color:#b3261e;font-weight:600"></p>');
+$('#ccbk').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const fr=new FileReader();fr.onload=async()=>{
+const er=$('#ccerr');try{const o=JSON.parse(fr.result);if(!Array.isArray(o.customers)||!Array.isArray(o.orders))throw new Error('This is not a Command Centre backup file.');
+er.textContent='Saving to Supabase...';er.style.color='inherit';
+inPlace(syFix(o));ensureStock();ensureMore();A=calc();SY.loaded=true;SY.ver=0;SY.dirty=true;
+await syPush();
+const{data}=await SY.sb.from('cc_state').select('data,version').eq('id','main').maybeSingle();
+if(!data||(data.data.customers||[]).length!=S.customers.length||(data.data.orders||[]).length!=S.orders.length)throw new Error('Supabase did not confirm the save. '+(SY.msg||''));
+render();uncover();
+modal('<h2>Saved to Supabase</h2><p>'+S.customers.length+' customers, '+S.orders.length+' orders and '+S.stock.length+' stock lines are now stored in Supabase. Open the same link on any device and they are all there.</p>')
+}catch(x){SY.loaded=false;er.style.color='#b3261e';er.textContent=x.message||String(x)}};fr.readAsText(f)})}
+window.ccBoot=async function(){
+cover(title+'<p>Loading your records...</p>');
+try{
+if(!window.supabase||!window.supabase.createClient)throw new Error('The database connection did not load. Check your internet and try again.');
+if(!SY.sb)SY.sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
+const{data,error}=await SY.sb.from('cc_state').select('data,version').eq('id','main').maybeSingle();
+if(error)throw error;
+if(!data){SY.ver=0;SY.st='in';importScreen();return}
+SY.loaded=true;syAdopt(data);syMetrics();uncover()
+}catch(e){cover(title+'<p><b>Could not load your records.</b></p><p class="sub" style="max-width:340px">'+esc(e.message||String(e))+'</p><button class="btn" id="ccretry">Try again</button>');$('#ccretry').onclick=()=>window.ccBoot()}};
+
+/* keep every open device current, and never lose an unsaved change */
+const idle=()=>$('#modal').style.display!='block'&&$('#modal').hidden&&!/INPUT|SELECT|TEXTAREA/.test((document.activeElement||{}).tagName||'');
+const bg=()=>{if(SY.loaded&&!SY.dirty&&!SY.pushing&&document.visibilityState=='visible'&&idle())syPull(false,true)};
+document.addEventListener('visibilitychange',bg);setInterval(bg,45000);
+setInterval(()=>{if(SY.loaded&&SY.dirty&&!SY.pushing)syPush()},15000);
+addEventListener('online',()=>{if(SY.loaded)SY.dirty?syPush():bg()});
+addEventListener('beforeunload',e=>{if(SY.dirty&&SY.loaded){e.preventDefault();e.returnValue=''}});
+
+/* save status, always visible */
+const st=document.createElement('style');
+st.textContent='#synbar{margin:10px 0 0;padding:12px 14px;border-radius:12px;background:#fde8e6;color:#5a1510;border:1px solid #d9534f;font-size:14px;line-height:1.45}#synbar[hidden]{display:none}#synbar b{display:block;margin-bottom:2px}#synbar .btn{margin-top:8px}#sychip.warn{background:#D6A348;color:#0D0D0D}#sychip.bad{background:#b3261e;color:#fff}'+
+'.pk{margin-top:4px}.pk>input{margin:0!important}.pkl{max-height:240px;overflow:auto;border:1px solid var(--line);border-radius:10px;background:var(--card);margin-top:4px;-webkit-overflow-scrolling:touch}.pko{display:block;width:100%;text-align:left;padding:13px 14px;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-size:16px;font-weight:400;cursor:pointer}.pko:active{background:var(--acc);color:var(--onacc)}.pkn{font-weight:700;color:var(--acc)}.pkl .sub{padding:8px 14px;margin:0}.pknb{margin-top:8px;display:grid;gap:8px}.pknb[hidden]{display:none}.pknb input{margin:0!important}.pkerr{color:#b3261e;font-size:13px;font-weight:600;margin-top:6px}.pkerr[hidden]{display:none}';
+document.head.appendChild(st);
+const bar=document.createElement('div');bar.id='synbar';bar.hidden=true;bar.setAttribute('role','alert');
+document.querySelector('nav').before(bar);
+const chip=document.createElement('button');chip.className='btn alt';chip.id='sychip';chip.dataset.a='sypush';chip.textContent='Loading';
+const hr=document.querySelector('.hr');hr.insertBefore(chip,hr.children[1]||null);
+let lastH='';
+setInterval(()=>{
+let t,c='';
+if(!SY.loaded){t='Loading';c='warn'}
+else if(SY.st=='err'||SY.st=='denied'){t='NOT saved. Tap to retry';c='bad'}
+else if(SY.dirty||SY.pushing){t='Saving...';c='warn'}
+else t='Saved '+(SY.last||'');
+chip.textContent='\u2601 '+t;chip.className='btn alt '+c;
+const bad=SY.loaded&&(SY.st=='err'||SY.st=='denied'),h=bad?SY.msg:'';
+if(h===lastH)return;lastH=h;
+if(!bad){bar.hidden=true;return}
+bar.hidden=false;bar.innerHTML='<b>This change is not saved to Supabase</b>'+esc(SY.msg||'')+'<br><button class="btn" data-a="sypush">Save now</button>'},1000);
+
+/* searchable pickers that work on a phone (hidden dropdown options are ignored by iPhone), with add-a-customer inside the order form */
+const _od=SCH.order.def,_of=SCH.order.f;
+SCH.order.def=p=>{const r=_od(p);r.c=p||'__none';return r};
+SCH.order.f=n=>_of(n).map(x=>x[0]=='c'?['c','Customer','sel',[['__none','Choose a customer'],['','Walk-in, no customer record'],...S.customers.map(c=>[c.id,c.name])]]:x);
+const dg=s=>String(s||'').replace(/\D/g,'');
+function pickify(sl){
+if(sl.dataset.pk)return;const f=sl.closest('form');if(!f)return;
+const isC=sl.name=='c'&&!!f.querySelector('[name="i"]');
+if(!isC&&sl.options.length<=12)return;
+sl.dataset.pk=1;
+const cm=new Map(S.customers.map(c=>[String(c.id),c]));
+[...sl.options].forEach(o=>{const c=cm.get(o.value);if(c&&c.phone)o.textContent=c.name+' \u00B7 '+c.phone});
+if(isC)sl.add(new Option('New customer','__new'));
+const box=document.createElement('div');box.className='pk';
+const inp=document.createElement('input');inp.type='text';inp.autocomplete='off';inp.setAttribute('enterkeyhint','search');inp.placeholder=isC?'Tap, then type a name or number':'Tap, then type to search';
+const lst=document.createElement('div');lst.className='pkl';lst.hidden=true;
+const err=document.createElement('div');err.className='pkerr';err.hidden=true;
+box.append(inp,lst,err);
+let nb=null;
+if(isC){nb=document.createElement('div');nb.className='pknb';nb.hidden=true;nb.innerHTML='<input class="nn" placeholder="New customer name" autocomplete="off"><input class="np" type="tel" inputmode="tel" placeholder="WhatsApp number" autocomplete="off"><p class="sub" style="margin:0">Saved as a new customer together with this order.</p>';box.append(nb)}
+sl.style.display='none';sl.parentNode.insertBefore(box,sl);
+const label=()=>{const o=sl.selectedOptions[0];return o&&o.value!='__none'&&o.value!='__new'?o.textContent:''};
+inp.value=label();
+function show(q){q=(q||'').toLowerCase().trim();const d=dg(q);let n=0;const rows=[];
+[...sl.options].forEach(o=>{if(o.value=='__none'||o.value=='__new')return;const t=o.textContent.toLowerCase();if(!q||t.includes(q)||(d.length>=3&&dg(t).includes(d))){if(n<40)rows.push(o);n++}});
+lst.innerHTML=rows.map(o=>'<button type="button" class="pko" data-v="'+esc(o.value)+'">'+esc(o.textContent)+'</button>').join('')+(n>40?'<p class="sub">'+(n-40)+' more. Keep typing to narrow it down.</p>':'')+(!n?'<p class="sub">No match.</p>':'')+(isC?'<button type="button" class="pko pkn" data-new="1">+ Add a new customer</button>':'');lst.hidden=false}
+inp.addEventListener('focus',()=>{if(sl.value=='__new')return;inp.select&&inp.select();show('')});
+inp.addEventListener('input',()=>{if(sl.value=='__new'){sl.value='__none';nb.hidden=true}show(inp.value)});
+lst.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;err.hidden=true;
+if(b.dataset.new){sl.value='__new';inp.value='New customer';lst.hidden=true;nb.hidden=false;nb.querySelector('.nn').focus();return}
+sl.value=b.dataset.v;inp.value=label();lst.hidden=true;if(nb)nb.hidden=true});
+$('#modal').addEventListener('click',e=>{if(!box.contains(e.target))lst.hidden=true});
+const prep=()=>{
+if(sl.value=='__none'){err.textContent=isC?'Choose a customer, pick Walk-in, or add a new customer.':'Please choose one.';err.hidden=false;inp.focus();return false}
+if(sl.value=='__new'){const nn=nb.querySelector('.nn').value.trim(),np=nb.querySelector('.np').value.trim();
+if(!nn&&!np){err.textContent='Type the new customer\u2019s name or number.';err.hidden=false;nb.querySelector('.nn').focus();return false}
+const ex=dg(np).length>=7&&S.customers.find(c=>dg(c.phone)==dg(np)||dg(c.phone2)==dg(np));
+let id;if(ex)id=ex.id;else{id=nid('c');S.customers.push({id,name:nn||np,biz:'',city:'Accra',country:'Ghana',lane:'Ghana',from:'',type:'',ref:'',lv:null,phone:np,phone2:'',notes:''})}
+sl.add(new Option('',id));sl.value=id}
+return true};
+(f._pk=f._pk||[]).push(prep);
+if(!f.dataset.pkh){f.dataset.pkh=1;const orig=f.onsubmit;f.onsubmit=ev=>{for(const fn of f._pk){if(fn(ev)===false){ev.preventDefault();return false}}return orig?orig.call(f,ev):undefined}}}
+new MutationObserver(()=>{document.querySelectorAll('#modal select:not([data-pk])').forEach(pickify)}).observe($('#modal'),{childList:true,subtree:true});
+
+window.ccBoot();
+})();
+
 </script></body></html>
