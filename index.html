@@ -352,7 +352,7 @@ const rs=()=>{if(cur=='settings')render()};
 const lsv=()=>{try{return+localStorage.getItem('motribe_cc_ver')||0}catch(e){return 0}};
 const lss=v=>{try{localStorage.setItem('motribe_cc_ver',v)}catch(e){}};
 const hasData=()=>S.orders.length||S.customers.length||S.stock.length||S.expenses.length;
-function syFix(o){const d=seed();o.biz=o.biz||d.biz;o.goals=o.goals||d.goals;o.goals.camp=o.goals.camp||d.goals.camp;['customers','orders','expenses','boosts','stock','socials','snaps','log'].forEach(k=>{o[k]=o[k]||d[k]});o.chk=o.chk||{};o.know=o.know||[];o.prefs=o.prefs||{help:true,welcome:true,waDaily:15};o.wlog=o.wlog||[];return o}
+function syFix(o){const d=seed();o.biz=o.biz||d.biz;o.goals=o.goals||d.goals;o.goals.camp=o.goals.camp||d.goals.camp;['customers','orders','expenses','boosts','stock','socials','snaps','log'].forEach(k=>{o[k]=o[k]||d[k]});o.supl=o.supl||[];o.sups=o.sups||[];o.chk=o.chk||{};o.know=o.know||[];o.prefs=o.prefs||{help:true,welcome:true,waDaily:15};o.wlog=o.wlog||[];return o}
 function syInit(){try{if(!window.supabase||!window.supabase.createClient){SY.st='nolib';return}
 SY.sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});SY.st='out';
 SY.sb.auth.getSession().then(({data})=>{if(data&&data.session){SY.user=data.session.user;SY.st='in';syPull(true)}else rs()}).catch(()=>{SY.st='err';SY.msg='Could not reach the cloud from here.';rs()});
@@ -615,7 +615,7 @@ AL.customers.lane=['lane','region','market'];Object.assign(AL.customers,{email:[
 const _vd=V.debtors;V.debtors=()=>{const o=S.customers.filter(c=>+c.owed0).sort((a,b)=>b.owed0-a.owed0),ow=o.filter(c=>c.owed0>0);return _vd()+`<section class="panel"><div class="ph"><div><h2>Opening balances from the old invoice system</h2><p class="sub">${ow.length} customers owe ${fm(sum(ow,c=>c.owed0))}. Negative amounts are credit held for the customer. Clear a balance by editing the customer.</p></div></div>${o.length?tbl(['Customer','Phone','~Balance','Notes'],o.map(c=>['',[cn(c.id),esc(c.phone||''),(c.owed0<0?'<span class="chip g">credit</span> ':'')+fm(Math.abs(c.owed0)),esc(String(c.notes||'').slice(0,80))]])):'<p class="sub">No opening balances loaded.</p>'}</section>`};
 
 /* ===== v10: Excel and Sheets import, debtors import, one version ===== */
-const APP_VERSION='v19 \u00B7 1 Dec 2026';
+const APP_VERSION='v20 \u00B7 1 Dec 2026';
 Object.assign(AL.customers,{name:AL.customers.name.concat(['clientname','businessname','company']),phone:AL.customers.phone.concat(['contactnumber','contactno','phonenumber','telephone']),city:AL.customers.city.concat(['address']),notes:AL.customers.notes.concat(['phonenote','alsolistedas']),bal:AL.customers.bal.concat(['balanceowed','amountowed'])});
 AL.debtors={name:['clientname','name','customer','client','businessname'],phone:['contactnumber','phone','mobile','tel','number'],addr:['address','location'],inv:['unpaidinvoices','invoices','unpaid'],bal:['balanceowed','balance','owed','amountowed','amount']};
 TPL.debtors=['client name,contact number,address,unpaid invoices,balance owed','World Local Art,0536473138,Accra,1,39480'];
@@ -809,7 +809,7 @@ if(window.claude&&claude.use){claude.use('sample').then(s=>{smp=s;if(cur=='ai')r
 
 /* ===== v15: Supabase is the only store. Same link, same records, on every device. ===== */
 (function(){
-const MK={customers:'id',orders:'id',expenses:'id',boosts:'id',stock:'id',socials:'k',rewards:'id'};
+const MK={customers:'id',orders:'id',expenses:'id',boosts:'id',stock:'id',socials:'k',rewards:'id',supl:'id',sups:'id'};
 const kid=(k,x)=>x[MK[k]]||(k=='stock'?x.n:null)||JSON.stringify(x);
 const clone=o=>JSON.parse(JSON.stringify(o));
 const uni=(a,b)=>{const s=new Set();return[...(a||[]),...(b||[])].filter(x=>{const j=JSON.stringify(x);if(s.has(j))return false;s.add(j);return true})};
@@ -817,7 +817,7 @@ const uni=(a,b)=>{const s=new Set();return[...(a||[]),...(b||[])].filter(x=>{con
 function merge(cloud,loc){const out=clone(cloud);
 Object.keys(MK).forEach(k=>{const m=new Map();(cloud[k]||[]).forEach(x=>m.set(kid(k,x),x));(loc[k]||[]).forEach(x=>m.set(kid(k,x),clone(x)));out[k]=[...m.values()]});
 ['log','wlog','snaps','know'].forEach(k=>{out[k]=uni(cloud[k],loc[k])});
-['biz','goals','prefs','chk','tiers','out','rules','levels'].forEach(k=>{if(loc[k]!==undefined)out[k]=clone(loc[k])});
+['biz','goals','prefs','chk','tiers','out','rules','levels','rcpt'].forEach(k=>{if(loc[k]!==undefined)out[k]=clone(loc[k])});
 return out}
 function inPlace(m){Object.keys(m).forEach(k=>{if(Array.isArray(m[k])&&Array.isArray(S[k])){S[k].length=0;m[k].forEach(x=>S[k].push(x))}else S[k]=m[k]})}
 const stamp=()=>{SY.last=new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})};
@@ -1110,13 +1110,7 @@ cur='growth';render();scrollTo(0,0)});
 
 /* ===== v18: editable points, levels and rewards; receipts ===== */
 (function(){
-const wa=p=>{let d=String(p||'').replace(/\D/g,'');if(d[0]=='0')d='233'+d.slice(1);return d};
-const rl=o=>{const c=S.customers.find(x=>x.id==o.c)||{},t=(+o.q||0)*(+o.p||0),pd=o.s=='Paid'?t:Math.min(+o.paid||0,t);return{c,t,pd,bal:o.s=='Cancelled'?0:Math.max(0,t-pd)}};
-const rtxt=o=>{const r=rl(o);return['Mo Tribe','Handwoven in Ghana. Worn with pride.','Receipt '+o.id+'  '+dfmt(o.d),r.c.name?'Customer: '+r.c.name:'',o.ad?'Deliver to: '+o.ad:'',o.q+' x '+o.i+' @ '+fm(o.p),'Total '+fm(r.t),o.s=='Cancelled'?'CANCELLED':'Paid '+fm(r.pd)+(r.bal?'  Balance '+fm(r.bal):''),'Thank you for shopping with Mo Tribe.','Golf Hills St, Achimota, Accra  +233 26 613 3630'].filter(Boolean).join('\n')};
-const rhtml=o=>{const r=rl(o);return'<!doctype html><meta charset="utf-8"><title>Receipt '+esc(o.id)+'</title><style>@page{size:80mm auto;margin:3mm}body{font:12px Arial,sans-serif;width:72mm;margin:0 auto;color:#000}h1{font:700 20px Georgia,serif;text-align:center;margin:0}.c{text-align:center}.r{display:flex;justify-content:space-between;gap:6px;margin:2px 0}hr{border:0;border-top:1px dashed #000;margin:7px 0}.t{font-weight:700;font-size:14px}</style><h1>Mo. TRIBE</h1><p class="c">Handwoven in Ghana. Worn with pride.<br>Golf Hills St, Achimota, Accra<br>+233 26 613 3630</p><hr><div class="r"><span>Receipt</span><span>'+esc(o.id)+'</span></div><div class="r"><span>Date</span><span>'+esc(dfmt(o.d))+'</span></div>'+(r.c.name?'<div class="r"><span>Customer</span><span>'+esc(r.c.name)+'</span></div>':'')+(o.ad?'<div>Deliver to: '+esc(o.ad)+'</div>':'')+'<hr><div>'+esc(o.i)+'</div><div class="r"><span>'+o.q+' x '+fm(o.p)+'</span><span>'+fm(r.t)+'</span></div><hr><div class="r t"><span>TOTAL</span><span>'+fm(r.t)+'</span></div>'+(o.s=='Cancelled'?'<p class="c">CANCELLED</p>':'<div class="r"><span>Paid'+(o.pay?' ('+esc(o.pay)+')':'')+'</span><span>'+fm(r.pd)+'</span></div>'+(r.bal?'<div class="r t"><span>BALANCE DUE</span><span>'+fm(r.bal)+'</span></div>':''))+'<hr><p class="c">Thank you for shopping with Mo Tribe.<br>Please share a photo of you wearing it.</p>'};
-window.showRcpt=id=>{const o=S.orders.find(x=>x.id==id);if(!o)return;const r=rl(o);modal('<h2>Receipt</h2><pre class="smt" style="white-space:pre-wrap">'+esc(rtxt(o))+'</pre><div class="tools"><button class="btn" data-a="rcptp:'+id+'">Print receipt</button>'+(wa(r.c.phone)?'<a class="btn alt" target="_blank" rel="noopener" href="https://wa.me/'+wa(r.c.phone)+'?text='+encodeURIComponent(rtxt(o))+'">Send on WhatsApp</a>':'')+'<button class="btn alt" data-a="close">Close</button></div>')};
 window.rcptList=c=>{const l=S.orders.filter(o=>o.c==c.id).sort((a,b)=>a.d<b.d?1:-1).slice(0,3);return l.length?'<div class="tools" style="margin-top:8px">'+l.map(o=>'<button class="btn alt sm" data-a="rcpt:'+o.id+'">Receipt '+esc(dfmt(o.d))+'</button>').join('')+'</div>':''};
-const prn=id=>{const o=S.orders.find(x=>x.id==id);if(!o)return;const f=document.createElement('iframe');f.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0';document.body.appendChild(f);const d=f.contentWindow.document;d.open();d.write(rhtml(o));d.close();setTimeout(()=>{try{f.contentWindow.focus();f.contentWindow.print()}catch(e){}setTimeout(()=>f.remove(),60000)},300)};
 SCH.reward={t:'reward',arr:'rewards',key:'id',f:()=>[['n','Reward or gift'],['pts','Points it costs (0 = a free gift, no points taken)','number']],def:()=>({id:uid('r'),n:'',pts:100})};
 const done=()=>{A=calc();save();render()};
 function giftForm(id,hint){const c=S.customers.find(x=>x.id==id);if(!c)return;
@@ -1133,8 +1127,6 @@ const _vs=V.settings;V.settings=()=>_vs()+ptPanel();
 const _vc=V.customers;V.customers=()=>upPanel()+_vc();
 const _a=act;act=function(a){const[k,...r]=String(a).split(':'),v=r.join(':');
 if(k=='ptr'){giftForm(v);return}
-if(k=='rcpt'){showRcpt(v);return}
-if(k=='rcptp'){prn(v);return}
 if(k=='rulesE'){const R=RULES();form({t:'Points rules',f:[['per','Spend (\u20B5) that earns 1 point','number'],['ref','Points for each referred first order','number'],['pts','Points needed for one credit','number'],['cash','Credit value (\u20B5) for that many points','number']],v:{...R},ok:r=>{const x=RULES();['per','ref','pts','cash'].forEach(q=>{if(+r[q]>0)x[q]=+r[q]});done()}});return}
 if(k=='lvE'){const l=LVS()[+v];if(!l)return;form({t:'Edit level '+(+v+1),f:[['n','Level name'],['o','Orders needed (0 = not used)','number'],['s','Spend needed in \u20B5 (0 = not used). Orders OR spend is enough','number'],['r','Referrals needed (0 = not used)','number'],['g','Reward or perk at this level']],v:{...l},ok:r=>{l.n=(r.n||'').trim()||l.n;l.o=+r.o||0;l.s=+r.s||0;l.r=+r.r||0;l.g=r.g||'';LVS();done()}});return}
 if(k=='lvup'){const[id,i]=v.split(':'),c=S.customers.find(x=>x.id==id);if(!c)return;c.lv=lvA(c)>=+i?null:+i;A=calc();save();render();giftForm(id,(LVS()[+i]||{}).g);return}
@@ -1153,5 +1145,175 @@ if(sel&&ad){const box=ad.closest('label')||ad.parentElement;box.style.display=se
 if(!f.dataset.rc&&FORM&&FORM.t=='Edit order'&&FORM.v&&FORM.v.id){f.dataset.rc=1;const a=f.querySelector('.fa');if(a){const b=document.createElement('button');b.type='button';b.className='btn alt';b.textContent='Receipt';b.dataset.a='rcpt:'+FORM.v.id;a.insertBefore(b,a.firstChild)}}};
 new MutationObserver(sync).observe(document.getElementById('modal'),{childList:true,subtree:true});
 document.addEventListener('change',e=>{const t=e.target;if(t&&t.matches&&t.matches('#modal select[name=lane],#modal select[name=l]'))sync()});
+})();
+
+/* ===== v20: editable receipt in Settings, Suppliers tab, CSV import read by category ===== */
+(function(){
+const rm=n=>'\u20B5'+(+n||0).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:2});
+const wa=p=>{let d=String(p||'').replace(/\D/g,'');if(d[0]=='0')d='233'+d.slice(1);return d};
+const SUPL=()=>S.supl||(S.supl=[]),SUPS=()=>S.sups||(S.sups=[]);
+const supBy=id=>SUPS().find(x=>x.id==id)||{};
+const sCalc=o=>{const t=(+o.q||0)*(+o.p||0),c=o.s=='Cancelled',p=c?0:(o.s=='Paid'?t:Math.min(+o.paid||0,t));return{t,pd:p,bal:c?0:Math.max(0,t-p),c}};
+const sStat=id=>{const l=SUPL().filter(x=>x.sup==id&&!sCalc(x).c);return{n:l.length,t:sum(l,x=>sCalc(x).t),pd:sum(l,x=>sCalc(x).pd),owed:sum(l,x=>sCalc(x).bal)}};
+
+/* ---------- styles ---------- */
+const st=document.createElement('style');st.textContent='.rcg{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px 16px;margin-bottom:10px}.rcc{display:flex;gap:8px;align-items:center;font-size:14px;cursor:pointer}.rcc input{width:auto;margin:0}.rcpre{background:#fff;color:#000;border:1px dashed var(--line);border-radius:8px;padding:12px;font:12px/1.55 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-word;min-height:60px}#impprev .msg{margin:8px 0}';document.head.appendChild(st);
+
+/* ---------- receipt settings ---------- */
+const RC0={shop:'Mo. TRIBE',tag:'Handwoven in Ghana. Worn with pride.',addr:'Golf Hills St, Achimota, Accra',phone:'+233 26 613 3630',foot:'Thank you for shopping with Mo Tribe.',w:'80',
+on:{shop:1,tag:0,addr:0,phone:0,no:0,date:0,name:1,prod:1,unit:1,qty:1,amt:1,status:1,method:0,bal:0,dadr:0,foot:0},
+lb:{name:'Customer',sname:'Supplier',prod:'Product',unit:'Unit price',qty:'Qty',amt:'Amount',status:'Payment status',paid:'Paid',credit:'Credit',canc:'Cancelled',no:'Receipt',date:'Date',method:'Paid by',bal:'Balance due',dadr:'Deliver to'}};
+const RCS=()=>{const r=S.rcpt&&typeof S.rcpt=='object'?S.rcpt:(S.rcpt={});['shop','tag','addr','phone','foot'].forEach(k=>{if(typeof r[k]!='string')r[k]=RC0[k]});if(!['58','80','148'].includes(String(r.w)))r.w='80';r.w=String(r.w);r.on=Object.assign({},RC0.on,r.on||{});r.lb=Object.assign({},RC0.lb,r.lb||{});return r};
+const rcData=(kind,o)=>{
+if(kind=='supply'){const sp=supBy(o.sup),x=sCalc(o);return{kind,id:o.id,d:o.d,name:sp.name||'',phone:sp.phone||'',prod:o.i,unit:+o.p||0,qty:+o.q||0,amt:x.t,bal:x.bal,st:x.c?'canc':(o.s=='Paid'||(x.bal<=0&&x.t>0))?'paid':'credit',method:o.pay||'',adr:''}}
+const c=S.customers.find(z=>z.id==o.c)||{},t=(+o.q||0)*(+o.p||0),cn=o.s=='Cancelled',p=o.s=='Paid'?t:Math.min(+o.paid||0,t),b=cn?0:Math.max(0,t-p);
+return{kind:'sale',id:o.id,d:o.d,name:c.name||'Walk-in',phone:c.phone||'',prod:o.i,unit:+o.p||0,qty:+o.q||0,amt:t,bal:b,st:cn?'canc':(o.s=='Paid'||(b<=0&&t>0))?'paid':'credit',method:o.pay||'',adr:o.ad||''}};
+const recFor=id=>{const o=S.orders.find(x=>x.id==id);if(o)return rcData('sale',o);const s=SUPL().find(x=>x.id==id);return s?rcData('supply',s):null};
+function rcLines(d){const R=RCS(),on=R.on,L=k=>(R.lb[k]||'').trim()||RC0.lb[k],h=[],rows=[],T_=k=>(R[k]||'').trim();
+if(on.shop&&T_('shop'))h.push(['t',T_('shop')]);if(on.tag&&T_('tag'))h.push(['c',T_('tag')]);if(on.addr&&T_('addr'))h.push(['c',T_('addr')]);if(on.phone&&T_('phone'))h.push(['c',T_('phone')]);
+if(on.no)rows.push([L('no'),String(d.id).toUpperCase()]);
+if(on.date)rows.push([L('date'),dfmt(d.d)+' '+String(d.d).slice(0,4)]);
+if(on.name)rows.push([d.kind=='supply'?L('sname'):L('name'),d.name||'-']);
+if(on.prod)rows.push([L('prod'),d.prod||'-']);
+if(on.unit)rows.push([L('unit'),rm(d.unit)]);
+if(on.qty)rows.push([L('qty'),String(d.qty)]);
+if(on.amt)rows.push([L('amt'),rm(d.amt),1]);
+if(on.status)rows.push([L('status'),d.st=='canc'?L('canc'):d.st=='credit'?L('credit'):L('paid'),1]);
+if(on.method&&d.method&&d.st!='canc')rows.push([L('method'),d.method]);
+if(on.bal&&d.st=='credit')rows.push([L('bal'),rm(d.bal),1]);
+if(on.dadr&&d.adr)rows.push([L('dadr'),d.adr]);
+return{h,rows,foot:on.foot?T_('foot'):''}}
+const SEP='--------------------';
+const rcText=d=>{const x=rcLines(d),o=[...x.h.map(a=>a[1])];if(x.h.length&&x.rows.length)o.push(SEP);x.rows.forEach(r=>o.push(r[0]+': '+r[1]));if(x.foot){o.push(SEP);o.push(x.foot)}return o.join('\n')};
+const rcHtml=d=>{const R=RCS(),x=rcLines(d),a5=R.w=='148',w=a5?'138mm':(+R.w-8)+'mm',fs=a5?'15px':R.w=='58'?'11px':'12px';
+return'<!doctype html><meta charset="utf-8"><title>Receipt</title><style>@page{size:'+(a5?'A5':R.w+'mm auto')+';margin:3mm}body{font:'+fs+' Arial,sans-serif;width:'+w+';margin:0 auto;color:#000}h1{font:700 1.7em Georgia,serif;text-align:center;margin:0 0 4px}.c{text-align:center;margin:2px 0}.r{display:flex;justify-content:space-between;gap:8px;margin:4px 0}.r span:last-child{text-align:right;word-break:break-word}hr{border:0;border-top:1px dashed #000;margin:8px 0}.b{font-weight:700}</style>'
++x.h.map(a=>a[0]=='t'?'<h1>'+esc(a[1])+'</h1>':'<p class="c">'+esc(a[1])+'</p>').join('')+(x.h.length&&x.rows.length?'<hr>':'')
++x.rows.map(r=>'<div class="r'+(r[2]?' b':'')+'"><span>'+esc(r[0])+'</span><span>'+esc(r[1])+'</span></div>').join('')
++(x.foot?'<hr><p class="c">'+esc(x.foot)+'</p>':'')};
+function rcPrint(html){const f=document.createElement('iframe');f.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0';document.body.appendChild(f);const d=f.contentWindow.document;d.open();d.write(html);d.close();setTimeout(()=>{try{f.contentWindow.focus();f.contentWindow.print()}catch(e){}setTimeout(()=>f.remove(),60000)},300)}
+const SAMP=k=>k=='supply'?{kind:'supply',id:'sp-sample',d:T,name:'Amina Weavers',phone:'',prod:'Fugu fabric, 6 yard',unit:650,qty:4,amt:2600,bal:2600,st:'credit',method:'MoMo',adr:''}:{kind:'sale',id:'o-sample',d:T,name:'Ama Owusu',phone:'',prod:'Fugu clutch',unit:350,qty:2,amt:700,bal:0,st:'paid',method:'MoMo',adr:'Osu, Accra'};
+window.showRcpt=id=>{const d=recFor(id);if(!d)return;const ph=wa(d.phone),tx=rcText(d);
+modal('<h2>Receipt</h2><pre class="smt" style="white-space:pre-wrap">'+esc(tx)+'</pre><div class="tools"><button class="btn" data-a="rcptp:'+esc(id)+'">Print receipt</button>'+(ph?'<a class="btn alt" target="_blank" rel="noopener" style="text-decoration:none" href="https://wa.me/'+ph+'?text='+encodeURIComponent(tx)+'">Send on WhatsApp</a>':'')+'<button class="btn alt" data-a="rcset">Edit receipt layout</button><button class="btn alt" data-a="close">Close</button></div>')};
+const CHK=[['shop','Shop name'],['tag','Tagline'],['addr','Address'],['phone','Phone number'],['no','Receipt number'],['date','Date'],['name','Name (customer or supplier)'],['prod','Product'],['unit','Unit price'],['qty','Quantity'],['amt','Amount'],['status','Payment status (Paid or Credit)'],['method','Payment type (MoMo, Cash, Bank)'],['bal','Balance still owed (credit only)'],['dadr','Delivery address (sales)'],['foot','Footer message']];
+const TXT=[['shop','Shop name at the top'],['tag','Tagline'],['addr','Address'],['phone','Phone number'],['foot','Footer message']];
+const LBL=[['name','Name label on sales'],['sname','Name label on supplies'],['prod','Product label'],['unit','Unit price label'],['qty','Quantity label'],['amt','Amount label'],['status','Payment status label'],['paid','Word for paid'],['credit','Word for credit'],['canc','Word for cancelled'],['no','Receipt number label'],['date','Date label'],['method','Payment type label'],['bal','Balance label'],['dadr','Delivery label']];
+window.rcPanel=()=>{const R=RCS();
+return'<section class="panel" id="rcset"><div class="ph"><div><h2>Receipt</h2><p class="sub">Choose what is printed on every receipt and what it says. It applies to sale receipts and supplier receipts. Changes save as you type.</p></div></div>'
++'<h3 style="font-size:16px;margin:8px 0">What to show</h3><div class="rcg">'+CHK.map(([k,l])=>'<label class="rcc"><input type="checkbox" data-rcb="'+k+'"'+(R.on[k]?' checked':'')+'><span>'+l+'</span></label>').join('')+'</div>'
++'<h3 style="font-size:16px;margin:12px 0 8px">What it says</h3><div class="form">'+TXT.map(([k,l])=>'<label>'+l+'<input data-rct="'+k+'" value="'+esc(R[k])+'"></label>').join('')+LBL.map(([k,l])=>'<label>'+l+'<input data-rcl="'+k+'" value="'+esc(R.lb[k])+'" placeholder="'+esc(RC0.lb[k])+'"></label>').join('')
++'<label>Paper size<select data-rcw="1"><option value="58"'+(R.w=='58'?' selected':'')+'>58 mm roll</option><option value="80"'+(R.w=='80'?' selected':'')+'>80 mm roll</option><option value="148"'+(R.w=='148'?' selected':'')+'>A5 page</option></select></label></div>'
++'<h3 style="font-size:16px;margin:14px 0 8px">Preview</h3><div class="grid"><div><b>Sale receipt</b><pre class="rcpre" id="rcp1">'+esc(rcText(SAMP('sale')))+'</pre></div><div><b>Supplier receipt</b><pre class="rcpre" id="rcp2">'+esc(rcText(SAMP('supply')))+'</pre></div></div>'
++'<div class="tools" style="margin-top:12px"><button class="btn alt" data-a="rctest">Print a test receipt</button><button class="btn alt" data-a="rcreset" id="rcrst">Reset to simple receipt</button></div></section>'};
+const rcPrev=()=>{const a=$('#rcp1'),b=$('#rcp2');if(a)a.textContent=rcText(SAMP('sale'));if(b)b.textContent=rcText(SAMP('supply'))};
+let _rcT=null;const rcSave=()=>{clearTimeout(_rcT);_rcT=setTimeout(()=>save(),500)};
+document.addEventListener('input',e=>{const t=e.target,ds=t.dataset||{};if(ds.rct){RCS()[ds.rct]=t.value;rcPrev();rcSave()}else if(ds.rcl){RCS().lb[ds.rcl]=t.value;rcPrev();rcSave()}});
+document.addEventListener('change',e=>{const t=e.target,ds=t.dataset||{};if(ds.rcb){RCS().on[ds.rcb]=t.checked?1:0;rcPrev();rcSave()}else if(ds.rcw){RCS().w=t.value;rcSave()}});
+const _vs20=V.settings;V.settings=()=>rcPanel()+_vs20();
+if(TIPS.settings&&TIPS.settings.d)TIPS.settings.d.push('Receipt: choose what shows on every receipt and edit the wording. Changes appear in the preview straight away.');
+
+/* ---------- form validation hook (FORM.check) ---------- */
+document.addEventListener('submit',e=>{const f=e.target;if(!f||f.id!='f'||!FORM||!FORM.check)return;const r={};new FormData(f).forEach((v,k)=>r[k]=v);FORM.f.forEach(([k,l,ty])=>{if(ty=='number')r[k]=+r[k]||0});const m=FORM.check(r);if(m){e.preventDefault();e.stopImmediatePropagation();let b=f.querySelector('.ferr');if(!b){b=document.createElement('p');b.className='ferr msg';b.style.cssText='grid-column:1/-1;color:var(--bad);font-weight:600';f.insertBefore(b,f.querySelector('.fa'))}b.textContent=m;b.scrollIntoView({block:'nearest'})}},true);
+
+/* ---------- suppliers ---------- */
+TABS.push(['suppliers','Suppliers']);
+{const sell=GR.find(g=>g[0]=='Sell')[1];if(!sell.includes('suppliers'))sell.splice(sell.indexOf('debtors')+1,0,'suppliers')}
+F.spq='';F.sps='';F.spu='';F.spn=100;
+const spHead=['Date','Supplier','Product','~Qty','~Unit price','~Amount','Status','Receipt'];
+const spRows=l=>[...l].sort((a,b)=>a.d<b.d?1:-1).map(x=>{const sp=supBy(x.sup),c=sCalc(x);return['class="row" data-e="supl:'+x.id+'"',[dfmt(x.d),'<button class="lk" data-a="sprof:'+esc(x.sup)+'">'+esc(sp.name||'Unknown')+'</button>',esc(x.i),x.q,rm(x.p),rm(c.t),chip(c.c?'Cancelled':c.bal>0?(c.pd>0?'Credit, '+rm(c.bal)+' owed':'Credit'):'Paid',c.c?'b':c.bal>0?'a':'g'),'<button class="btn alt sm" data-a="rcpt:'+x.id+'">Receipt</button>']]});
+function splist(){const q=F.spq.toLowerCase(),l=SUPL().filter(x=>{const sp=supBy(x.sup),c=sCalc(x);return(!q||(x.i+' '+(sp.name||'')+' '+(sp.phone||'')).toLowerCase().includes(q))&&(!F.sps||(F.sps=='Credit'?(!c.c&&c.bal>0):F.sps=='Paid'?(!c.c&&c.bal<=0):c.c))&&(!F.spu||x.sup==F.spu)}),live=l.filter(x=>!sCalc(x).c);
+return'<p class="sub">'+l.length+' supplies, '+rm(sum(live,x=>sCalc(x).t))+'</p>'+(l.length?tbl(spHead,spRows(l).slice(0,F.spn))+(l.length>F.spn?'<div class="tools"><button class="btn alt" data-a="smore">Show more</button></div>':''):'<p class="sub">No supplies match. Tap Add supply to record one.</p>')}
+function sulist(){const l=SUPS().map(s=>({s,x:sStat(s.id)})).sort((a,b)=>b.x.owed-a.x.owed||b.x.t-a.x.t);return l.length?tbl(['Supplier','Phone','Location','~Supplies','~Total supplied','~Owed'],l.map(({s,x})=>['class="row" data-a="sprof:'+esc(s.id)+'"',['<b>'+esc(s.name)+'</b>',esc(s.phone||''),esc(s.loc||''),x.n,rm(x.t),x.owed>0?'<b style="color:var(--bad)">'+rm(x.owed)+'</b>':rm(0)]])):'<p class="sub">No suppliers yet. Tap Add supplier, or import a list in Import and records.</p>'}
+V.suppliers=()=>{const L=SUPL().filter(x=>!sCalc(x).c),tot=sum(L,x=>sCalc(x).t),pd=sum(L,x=>sCalc(x).pd),ow=sum(L,x=>sCalc(x).bal),nc=L.filter(x=>sCalc(x).bal>0).length,k=(a,b,c)=>'<div class="k" style="cursor:default"><span>'+a+'</span><b>'+b+'</b><small>'+c+'</small></div>';
+return'<div class="strip">'+k('Suppliers',SUPS().length,'in your list')+k('Supplies recorded',L.length,'not cancelled')+k('Total supplied',rm(tot),'all time')+k('Paid so far',rm(pd),'to suppliers')+k('Owed to suppliers',rm(ow),nc+' on credit')+'</div>'
++'<section class="panel"><div class="stickybar"><div class="ph"><div><h2>Supplies</h2><p class="sub help">Everything you buy in from weavers and other suppliers. Record it the same day, the same way as a sale. Tap a row to edit it.</p></div><div class="tools"><button class="btn" data-a="new:supl">Add supply</button><button class="btn alt" data-a="new:sup">Add supplier</button></div></div><div class="tools"><input id="spq" type="search" placeholder="Search supplier, product or number" value="'+esc(F.spq)+'"><select id="spu"><option value="">All suppliers</option>'+SUPS().map(s=>'<option value="'+esc(s.id)+'"'+(F.spu==s.id?' selected':'')+'>'+esc(s.name)+'</option>').join('')+'</select><select id="sps"><option value="">All payments</option>'+['Paid','Credit','Cancelled'].map(s=>'<option'+(F.sps==s?' selected':'')+'>'+s+'</option>').join('')+'</select></div></div><div id="splist">'+splist()+'</div></section>'
++'<section class="panel"><h2>Suppliers</h2><p class="sub help">Tap a supplier to see everything bought from them, what is owed, and to record a payment.</p><div id="sulist">'+sulist()+'</div></section>'};
+document.addEventListener('input',e=>{if(e.target.id=='spq'){F.spq=e.target.value;F.spn=100;const b=$('#splist');if(b)b.innerHTML=splist()}});
+document.addEventListener('change',e=>{const t=e.target;if(t.id=='sps'||t.id=='spu'){F[t.id=='sps'?'sps':'spu']=t.value;F.spn=100;const b=$('#splist');if(b)b.innerHTML=splist()}});
+TIPS.suppliers={t:'Everything you buy in',w:'Record every supply from weavers and other suppliers the same day, the same way you record a sale.',d:['Choose Credit when you have not paid yet. It shows as owed to suppliers.','Open a supplier and tap Record payment to clear credit, oldest first.','Add to stock Yes puts the quantity straight into Stock.'],l:()=>rm(sum(SUPL().filter(x=>!sCalc(x).c),x=>sCalc(x).bal))+' is owed to suppliers.'};
+function supProfile(id){const sp=SUPS().find(x=>x.id==id);if(!sp)return;const x=sStat(id),all=SUPL().filter(z=>z.sup==id),k=(a,b)=>'<div class="k" style="cursor:default"><span>'+a+'</span><b>'+b+'</b></div>',pl=(sp.plog||[]).slice().reverse();
+modal('<h2>'+esc(sp.name)+'</h2><p class="sub">'+(esc([sp.loc,sp.phone,sp.phone2].filter(Boolean).join(' \u00B7 '))||'No details yet')+'</p><div class="strip" style="margin-bottom:14px">'+k('Supplies',x.n)+k('Total supplied',rm(x.t))+k('Paid',rm(x.pd))+k('Owed',rm(x.owed))+'</div>'+(sp.notes?'<p class="sub">Notes: '+esc(sp.notes)+'</p>':'')
++'<div class="tools"><button class="btn" data-a="new:supl:'+sp.id+'">Add supply</button>'+(x.owed>0?'<button class="btn" data-a="spay:'+sp.id+'">Record payment</button>':'')+'<button class="btn alt" data-e="sup:'+sp.id+'">Edit supplier</button>'+(wa(sp.phone)?'<a class="btn alt" style="text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/'+wa(sp.phone)+'">WhatsApp</a>':'')+'</div>'
++'<h3 style="font-size:16px;margin:8px 0">Supplies</h3>'+(all.length?tbl(spHead,spRows(all)):'<p class="sub">No supplies yet.</p>')
++(pl.length?'<h3 style="font-size:16px;margin:14px 0 8px">Payments made</h3>'+tbl(['Date','Type','~Amount'],pl.map(p=>['',[dfmt(p.d),esc(p.pay||'Not recorded'),rm(p.amt)]])):''),1)}
+function payForm(id){const sp=SUPS().find(x=>x.id==id);if(!sp)return;const ow=sStat(id).owed;
+form({t:'Record payment to '+sp.name,f:[['amt','Amount paid (\u20B5). Owed: '+rm(ow),'number'],['pay','Payment type','sel',[['','Not recorded'],...PAYT]],['d','Date','date']],v:{amt:ow,pay:'',d:T},
+check:r=>!(+r.amt>0)?'Enter the amount paid.':+r.amt>ow+0.005?'That is more than the '+rm(ow)+' owed.':'',
+ok:r=>{let left=+r.amt;SUPL().filter(z=>z.sup==id&&sCalc(z).bal>0).sort((a,b)=>a.d<b.d?-1:1).forEach(z=>{if(left<=0)return;const add=Math.min(left,sCalc(z).bal);z.paid=(+z.paid||0)+add;left-=add;if(sCalc(z).bal<=0.005)z.s='Paid'});(sp.plog=sp.plog||[]).push({d:r.d||T,amt:+r.amt,pay:r.pay||''});setTimeout(()=>supProfile(id),80)}})}
+function supForm(id,isNew,pre){const rec=isNew?null:SUPL().find(x=>x.id==id);if(!isNew&&!rec)return;
+const v=isNew?{id:nid('sp'),d:T,sup:pre||'',supn:'',i:'',q:1,p:0,s:'Paid',pay:'',paid:0,due:'',stk:'y',n:''}:{...rec,supn:''};
+const f=[['d','Date','date'],['sup','Supplier','sel',[['','Choose a supplier'],...SUPS().map(s=>[s.id,s.name])]],['supn','New supplier (type a name only if not in the list)'],['i','Product'],['q','Quantity','number'],['p','Unit price (\u20B5, 0 uses the stock cost)','number'],['s','Payment status','sel',[['Paid','Paid'],['Credit','Credit (not paid yet)'],['Cancelled','Cancelled']]],['paid','Amount paid so far (\u20B5), for part payments','number'],['pay','Payment type','sel',[['','Not recorded'],...PAYT]],['due','Payment due date','date'],...(isNew?[['stk','Add to stock','sel',[['y','Yes'],['n','No']]]]:[]),['n','Notes','area']];
+form({t:isNew?'Add supply':'Edit supply',f,v,del:isNew?null:()=>{SUPL().splice(SUPL().indexOf(rec),1)},
+check:r=>{const nn=(r.supn||'').trim();if(!nn&&!SUPS().find(x=>x.id==r.sup))return'Choose a supplier from the list, or type a new supplier name.';if(!(r.i||'').trim())return'Enter the product.';if(!(+r.q>0))return'Quantity must be more than zero.';const stk=S.stock.find(x=>nk(x.n)==nk(r.i)),p=+r.p||(stk?+stk.cost:0)||0;if(r.s!='Cancelled'&&!(p>0))return'Enter the unit price.';if(r.s=='Credit'&&(+r.paid||0)>(+r.q)*p+0.005)return'Amount paid cannot be more than the amount.';return''},
+ok:r=>{const nn=(r.supn||'').trim();let sp=SUPS().find(x=>x.id==r.sup);if(nn){sp=SUPS().find(x=>nk(x.name)==nk(nn));if(!sp){sp={id:nid('sx'),name:nn,phone:'',phone2:'',loc:'',notes:''};SUPS().push(sp)}}
+const stk=S.stock.find(x=>nk(x.n)==nk(r.i)),o={id:v.id,d:r.d||T,sup:sp.id,i:stk?stk.n:r.i.trim(),q:+r.q||1,p:+r.p||(stk?+stk.cost:0)||0,s:r.s,pay:r.pay||'',paid:r.s=='Credit'?(+r.paid||0):0,due:r.due||'',n:r.n||''};
+if(isNew){if(r.stk=='y'&&stk){stk.q+=o.q;S.log.push({d:o.d,i:stk.n,q:o.q,why:'Supplied by '+sp.name})}SUPL().push(o);setTimeout(()=>showRcpt(o.id),250)}else Object.assign(rec,o)}})}
+function supplierForm(id,isNew){const rec=isNew?null:SUPS().find(x=>x.id==id);if(!isNew&&!rec)return;const v=isNew?{id:nid('sx'),name:'',phone:'',phone2:'',loc:'',notes:''}:{...rec};
+form({t:isNew?'Add supplier':'Edit supplier',f:[['name','Supplier name'],['phone','WhatsApp or phone number'],['phone2','Second number'],['loc','Location'],['notes','Notes','area']],v,
+del:isNew?null:()=>{if(SUPL().some(x=>x.sup==rec.id)){setTimeout(()=>modal('<h2>Cannot delete yet</h2><p>'+esc(rec.name)+' has supplies recorded. Delete or move those supplies first.</p>'),80);return}SUPS().splice(SUPS().indexOf(rec),1)},
+check:r=>(r.name||'').trim()||(r.phone||'').trim()?'':'Enter a name or a number.',
+ok:r=>{r.name=(r.name||'').trim()||(r.phone||'').trim();if(isNew)SUPS().push({...v,...r});else Object.assign(rec,r)}})}
+const _edit=edit;edit=function(kind,id,isNew,pre){if(kind=='supl'){supForm(id,isNew,pre);return}if(kind=='sup'){supplierForm(id,isNew);return}return _edit.apply(this,arguments)};
+new MutationObserver(()=>{const m=document.getElementById('modal');if(!m||m.hidden)return;const f=m.querySelector('form#f');if(!f||f.dataset.v20)return;f.dataset.v20=1;
+if(FORM&&(FORM.t=='Add supply'||FORM.t=='Edit supply')){const i=f.querySelector('[name=i]');if(i){let dl=document.getElementById('stkdl');if(!dl){dl=document.createElement('datalist');dl.id='stkdl';document.body.appendChild(dl)}dl.innerHTML=S.stock.map(s=>'<option value="'+esc(s.n)+'">').join('');i.setAttribute('list','stkdl');i.setAttribute('autocomplete','off')}
+if(FORM.t=='Edit supply'&&FORM.v&&FORM.v.id){const a=f.querySelector('.fa');if(a){const b=document.createElement('button');b.type='button';b.className='btn alt';b.textContent='Receipt';b.dataset.a='rcpt:'+FORM.v.id;a.insertBefore(b,a.firstChild)}}}}).observe(document.getElementById('modal'),{childList:true,subtree:true});
+
+/* ---------- import by category ---------- */
+AL.supplies={d:['date','supplydate','day'],sup:['supplier','suppliername','supplyname','vendor','weaver','seller','name'],phone:['phone','whatsapp','mobile','tel','contactnumber','contact'],i:['product','item','productname','description','material'],q:['qty','quantity','units'],p:['unitprice','price','unitcost','cost','each'],amt:['amount','total','value','linetotal'],s:['status','paymentstatus','payment'],pay:['paymenttype','method','paidvia','paymentmethod'],paid:['paid','amountpaid','paidsofar'],due:['due','duedate','paymentdue'],n:['notes','note','comments']};
+AL.suppliers={name:['name','supplier','suppliername','supplyname','vendor','weaver'],phone:['phone','whatsapp','mobile','tel','contactnumber','contact'],phone2:['phone2','secondnumber','secondphone','altphone'],loc:['location','city','address','town','area'],n:['notes','note','comments']};
+TPL.supplies=['date,supplier,phone,product,qty,unit price,status,payment type,amount paid','2026-11-10,Amina Weavers,0244000000,Fugu fabric 6 yard,4,650,Credit,MoMo,1000'];
+TPL.suppliers=['name,phone,second phone,location,notes','Amina Weavers,0244000000,,Tamale,Hand-woven strips'];
+const CATN={orders:'Orders and past sales',customers:'Customers',expenses:'Expenses',stock:'Stock and prices',debtors:'Debtors',supplies:'Supplies from suppliers',suppliers:'Suppliers (list)'};
+const REQ={orders:[['d'],['i']],expenses:[['d'],['amt']],stock:[['n']],debtors:[['bal'],['name','phone']],supplies:[['sup'],['i']],suppliers:[['name']],customers:[['name','biz','phone']]};
+const REQN={d:'Date',i:'Item or product',amt:'Amount',n:'Item name',bal:'Balance owed',name:'Name',phone:'Phone',sup:'Supplier',biz:'Business'};
+const dlim=t=>{const L=t.split('\n').slice(0,10);let b=',',n=-1;[',','\t',';'].forEach(d=>{const c=L.filter(l=>l.includes(d)).length;if(c>n){n=c;b=d}});return b};
+function hdrScan(txt,ty){const dl=dlim(txt),R=csvParse(txt,dl),al=AL[ty]||{};let best=-1,bi=0;for(let i=0;i<Math.min(R.length,15);i++){const h=R[i].map(nk),sc=Object.keys(al).filter(k=>h.some(x=>al[k].includes(x))).length;if(sc>best){best=sc;bi=i}}return{R,bi}}
+const hit=(h,ty,k)=>h.some(x=>(AL[ty][k]||[]).includes(x));
+const missing=(h,ty)=>(REQ[ty]||[]).filter(g=>!g.some(k=>hit(h,ty,k))).map(g=>g.map(k=>REQN[k]||k).join(' or '));
+function guess(h){const has=l=>h.some(x=>l.includes(x));const sup=has(['supplier','suppliername','supplyname','vendor','weaver']),item=has(['item','product','productname']),qty=has(['qty','quantity','units']);
+if(sup)return item||qty?'supplies':'suppliers';if(has(['balanceowed','owed','amountowed'])&&!item)return'debtors';if(has(['instock','leadtime','minimum','reorderlevel']))return'stock';if(has(['amount'])&&has(['category'])&&!item)return'expenses';if(item&&qty)return'orders';if(has(['name','customer','client','phone','whatsapp']))return'customers';return''}
+function normText(txt,ty){const sc=hdrScan(txt,ty);return sc.R.length?csvOut(sc.R[sc.bi],sc.R.slice(sc.bi+1)):txt}
+function impPrev(){const box=$('#impprev'),ty=($('#itype')||{}).value,tx=($('#csvt')||{}).value||'';if(!box)return;if(!tx.trim()||!ty){box.innerHTML='';return}
+const sc=hdrScan(tx,ty),raw=sc.R[sc.bi]||[],h=raw.map(nk),al=AL[ty]||{},all=new Set(Object.values(al).flat()),known=raw.filter(x=>all.has(nk(x))),miss=missing(h,ty),g=guess(h),rows=Math.max(sc.R.length-sc.bi-1,0),nm=window.__impName?'<b>'+esc(window.__impName)+'</b>: ':'';
+let o='<div class="msg">'+nm+'<b>'+rows+(rows==1?' row':' rows')+'</b> read as <b>'+esc(CATN[ty]||ty)+'</b>.'+(known.length?' Columns recognised: '+esc(known.join(', '))+'.':'')+(sc.bi?' Skipped '+sc.bi+' line'+(sc.bi>1?'s':'')+' above the headings.':'')+'</div>';
+if(miss.length)o+='<div class="msg" style="color:var(--bad)"><b>Not ready:</b> this category needs a column for '+esc(miss.join(' and '))+'. The file has: '+esc(raw.join(', ')||'nothing')+'.</div>';
+if(g&&g!=ty&&(miss.length||g=='supplies'||g=='suppliers'))o+='<div class="msg">This file looks like <b>'+esc(CATN[g])+'</b>. <button class="btn sm" data-a="impsw:'+g+'">Switch to '+esc(CATN[g])+'</button></div>';
+box.innerHTML=o}
+const _vd20=V.data;V.data=()=>_vd20().replace('<option value="debtors">Debtors (unpaid balances)</option>','<option value="debtors">Debtors (unpaid balances)</option><option value="supplies">Supplies from suppliers (purchases)</option><option value="suppliers">Suppliers (list of names)</option>').replace(/(id="csvt"[^>]*><\/textarea>)/,'$1<div id="impprev"></div>');
+const _li=loadInto;loadInto=async function(f,t){if(t=='#csvt'){window.__impName=f.name;const r=await _li(f,t);impPrev();return r}return _li(f,t)};
+document.addEventListener('change',e=>{if(e.target.id=='itype')impPrev()});
+let _ipT=null;document.addEventListener('input',e=>{if(e.target.id=='csvt'){window.__impName='';clearTimeout(_ipT);_ipT=setTimeout(impPrev,300)}});
+const _di20=doImport;doImport=function(){const sel=$('#itype'),ty=sel&&sel.value,ta=$('#csvt');if(!ta||!ta.value.trim()||!ty)return _di20();
+let nt=ta.value;try{nt=normText(ta.value,ty)}catch(e){}ta.value=nt;
+const sc=hdrScan(nt,ty),h=(sc.R[sc.bi]||[]).map(nk),miss=ty=='debtors'?[]:missing(h,ty);
+if(miss.length){impPrev();modal('<h2>Columns not recognised for '+esc(CATN[ty]||ty)+'</h2><p>This category needs a column for <b>'+esc(miss.join(' and '))+'</b>. The file has: '+esc((sc.R[sc.bi]||[]).join(', '))+'.</p><p class="sub">Choose the right category above, or use Download template for this type.</p><div class="tools"><button class="btn alt" data-a="close">Close</button></div>');return}
+if(ty=='supplies'||ty=='suppliers'){importSup(nt,ty);return}
+return _di20()};
+function importSup(txt,ty){const sc=hdrScan(txt,ty),R=sc.R.slice(sc.bi),h=(R.shift()||[]).map(nk),al=AL[ty],ix={};for(const k in al)ix[k]=h.findIndex(x=>al[k].includes(x));
+const g=(r,k)=>ix[k]>=0?String(r[ix[k]]??'').trim():'';let add=0,upd=0,skip=0;const bad=[];
+const find=(nm,ph)=>{const a=nk(nm),b=String(ph||'').replace(/\D/g,'').slice(-9);return SUPS().find(s=>(a&&nk(s.name)==a)||(b.length>=9&&String(s.phone||'').replace(/\D/g,'').slice(-9)==b))};
+R.forEach((r,n)=>{const ln=sc.bi+n+2;
+if(ty=='suppliers'){const nm=g(r,'name')||g(r,'phone');if(!nm||/^(grand|sub)?\s*total$/i.test(nm)){skip++;return}const ex=find(nm,g(r,'phone'));if(ex){if(!ex.phone)ex.phone=g(r,'phone');if(!ex.phone2)ex.phone2=g(r,'phone2');if(!ex.loc)ex.loc=g(r,'loc');if(!ex.notes)ex.notes=g(r,'n');upd++}else{SUPS().push({id:uid('sx'),name:nm,phone:g(r,'phone'),phone2:g(r,'phone2'),loc:g(r,'loc'),notes:g(r,'n')});add++}return}
+const nm=g(r,'sup'),i=g(r,'i');if(/^(grand|sub)?\s*total$/i.test(nm)){skip++;return}if(!nm){bad.push('Row '+ln+': no supplier');return}if(!i){bad.push('Row '+ln+': no product');return}
+const dr=g(r,'d'),d=dr?pd(dr):T;if(dr&&!d){bad.push('Row '+ln+': date not understood');return}
+const q=pn(g(r,'q'))||1,stk=S.stock.find(x=>nk(x.n)==nk(i));let p=pn(g(r,'p'));if(!p&&ix.amt>=0)p=pn(g(r,'amt'))/q;if(!p&&stk)p=+stk.cost||0;if(!p){bad.push('Row '+ln+': no unit price or amount');return}
+let sp=find(nm,g(r,'phone'));if(!sp){sp={id:uid('sx'),name:nm,phone:g(r,'phone'),phone2:'',loc:'',notes:''};SUPS().push(sp)}
+const sv=g(r,'s'),s=/cancel/i.test(sv)?'Cancelled':/credit|pend|unpaid|owing|balance|part|deposit|debt/i.test(sv)?'Credit':'Paid';
+const o={id:uid('sp'),d,sup:sp.id,i:stk?stk.n:i,q,p,s,pay:PAYT.find(x=>nk(x)==nk(g(r,'pay')))||'',paid:s=='Credit'?Math.min(pn(g(r,'paid')),q*p):0,due:pd(g(r,'due')),n:g(r,'n')};
+if(SUPL().some(x=>x.d==o.d&&x.sup==o.sup&&x.i==o.i&&x.q==o.q&&x.p==o.p)){skip++;return}SUPL().push(o);add++});
+refresh();modal('<h2>Import finished</h2><p><b>'+add+'</b> added'+(upd?', <b>'+upd+'</b> updated':'')+', <b>'+skip+'</b> already there and skipped, <b>'+bad.length+'</b> could not be read.</p>'+(bad.length?'<ul>'+bad.slice(0,6).map(x=>'<li>'+esc(x)+'</li>').join('')+(bad.length>6?'<li>and '+(bad.length-6)+' more</li>':'')+'</ul>':'')+'<p class="sub">Importing supplies does not change stock quantities. Importing the same file twice is safe.</p><div class="tools"><button class="btn" data-a="goto:suppliers">See suppliers</button></div>')}
+
+/* ---------- actions ---------- */
+let _rr=0;
+const _a20=act;act=function(a){const[k,...r]=String(a).split(':'),v=r.join(':');
+if(k=='rcptp'){const d=recFor(v);if(d)rcPrint(rcHtml(d));return}
+if(k=='rctest'){rcPrint(rcHtml(SAMP('sale')));return}
+if(k=='rcset'){closeM();cur='settings';render();scrollTo(0,0);setTimeout(()=>{const e=document.getElementById('rcset');if(e)e.scrollIntoView({behavior:'smooth',block:'start'})},80);return}
+if(k=='rcreset'){const b=$('#rcrst');if(Date.now()-_rr>4000){_rr=Date.now();if(b)b.textContent='Tap again to reset';return}_rr=0;S.rcpt=null;RCS();save();render();setTimeout(()=>{const e=document.getElementById('rcset');if(e)e.scrollIntoView({block:'start'})},60);return}
+if(k=='sprof'){supProfile(v);return}
+if(k=='spay'){payForm(v);return}
+if(k=='smore'){F.spn+=100;const b=$('#splist');if(b)b.innerHTML=splist();return}
+if(k=='goto'){closeM();cur=v;render();scrollTo(0,0);return}
+if(k=='impsw'){const s=$('#itype');if(s){s.value=v;impPrev()}return}
+return _a20.apply(this,arguments)};
 })();
 </script></body></html>
