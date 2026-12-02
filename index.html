@@ -329,7 +329,7 @@ if(!o.length)o.push(['Your records look healthy. Keep recording each order, paym
 V.data=()=>`<div class="grid"><section class="panel"><h2>Import a CSV</h2><p class="sub help">Choose what the file contains. Columns are matched by their headings, in any order, and dates can be 2026-11-10 or 10/11/2026. Customers are created from orders automatically. Importing twice never duplicates.</p><select id="itype"><option value="orders">Orders and past sales</option><option value="customers">Customers</option><option value="expenses">Expenses</option><option value="stock">Stock and prices</option><option value="debtors">Debtors (unpaid balances)</option></select><input type="file" id="csvf" accept=".csv,.tsv,.txt,.xlsx,.xls,.xlsm,.ods,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"><textarea id="csvt" rows="6" placeholder="Or paste rows here, including the header line. Copying from Excel or Google Sheets works."></textarea><div class="tools"><button class="btn" data-a="imp">Import</button><button class="btn alt" data-a="tpl">Download template for this type</button></div></section>
 <section class="panel"><h2>Add records one by one</h2><p class="sub">Every form has a date field, so you can enter earlier records as well as today\u2019s.</p><div class="tools"><button class="btn" data-a="new:order">Add order</button><button class="btn" data-a="new:cust">Add customer</button><button class="btn" data-a="new:exp">Add expense</button><button class="btn" data-a="new:stock">Add stock item</button><button class="btn" data-a="new:boost">Log boosted post</button></div><p class="sub" style="margin-top:12px">Add stock items and customers first. Orders pick from them.</p></section></div>
 <div class="grid"><section class="panel"><h2>See where the business stands: backdated records</h2><ol class="steps help"><li>Import stock, then customers.</li><li>Import past orders with real dates. Go back as far as you have records, six months or more is ideal.</li><li>Import past expenses with real dates.</li><li>Open Overview and Revenue and analytics. Best days, best weeks, top customers, margins and the forecast are all built from what you loaded.</li></ol><p class="sub">The more history you give it, the sharper the forecast and the insights. Missing months are flagged in the Guide.</p></section>
-<section class="panel"><h2>Backup and restore</h2><p class="sub">Data is saved in this browser. Download a backup regularly and keep it somewhere safe.</p><div class="tools"><button class="btn" data-a="export">Export and backup</button></div><label class="sub">Restore from a backup file<input type="file" id="rst" accept=".json,application/json"></label></section></div>`;
+<section class="panel"><h2>Backup and restore</h2><p class="sub">Data is saved in this browser. Download a backup regularly and keep it somewhere safe.</p><div class="tools"><button class="btn" data-a="export">Export and backup</button></div><label class="sub">Restore from a backup file<input type="file" id="rst" accept=".json,.gz,application/json,application/gzip"></label></section></div>`;
 V.settings=()=>{const b=S.biz,cp=S.goals.camp||{},SU=[['s_links','Confirm every profile link in Connections'],['s_biz','Check business details below'],['s_stock','Add or import the stock list with costs and prices'],['s_cust','Import customers with WhatsApp numbers'],['s_hist','Import past orders and expenses with real dates'],['s_camp','Set campaign dates and targets'],['s_owner','Name the daily owners: enquiries, records, packing and dispatch'],['s_boost','Log every boosted post with an ID before it goes live']],dn=SU.filter(x=>S.chk[x[0]]).length;
 return`<div class="grid"><section class="panel"><div class="ph"><div><h2>Business details</h2><p class="sub">Used in the header and by the assistant.</p></div><button class="btn alt sm" data-a="biz">Edit</button></div><ul class="list"><li><div>Name<em>${esc(b.name)}</em></div></li><li><div>Phone and WhatsApp<em>${esc(b.phone)}</em></div></li><li><div>Email<em>${esc(b.email||'Not set yet')}</em></div></li><li><div>Showroom<em>${esc(b.showroom)}</em></div></li><li><div>Hours<em>${esc(b.hours)}</em></div></li></ul></section>
 <section class="panel"><div class="ph"><div><h2>Targets</h2><p class="sub">Drive the progress bars and daily pace.</p></div></div><ul class="list"><li><div>${esc(cp.name||'Campaign')}<em>${cp.start?dfmt(cp.start)+' to '+dfmt(cp.end)+', '+fm(cp.target||0)+', '+(cp.units||0)+' units':'Not set'}</em></div><button class="btn alt sm" data-a="camp">Edit</button></li><li><div>Monthly revenue target<em>${fm(S.goals.target)}, December lift ${S.goals.lift}%</em></div><button class="btn alt sm" data-d="target">Edit</button></li></ul><h3 style="font-size:16px;margin:16px 0 6px">Appearance</h3><div class="tools"><button class="btn alt sm" data-a="theme:">Match device</button><button class="btn alt sm" data-a="theme:light">Light</button><button class="btn alt sm" data-a="theme:dark">Dark</button></div></section></div>
@@ -343,7 +343,7 @@ return`<section class="panel help"><h2>What to do next</h2><p class="sub">This l
 <section class="panel"><h2>The five levels</h2>${tbl(['Level','Rule'],[['',['Customer','First paid order']],['',['Client','3 orders or \u20B52,000']],['',['Affiliate','Has a code and one referred sale. Earns 10% store credit']],['',['Ambassador','10 referred sales. Seasonal gift']],['',['Partner','Boutique or reseller. Wholesale pricing']]])}</section></div>
 <div class="grid"><section class="panel"><h2>Brand colours</h2>${sw('#0D0D0D','Jet Black','60% dark base and logo ink')}${sw('#FFFFFF','Pure White','60% light base and logo ink')}${sw('#2B5C6C','Deep Ocean Teal','30% headers and panels')}${sw('#D6A348','Kente Marigold Gold','Prices, totals, calls to action')}${sw('#63A1B5','Sky Teal','Subtitles on dark, borders')}<p class="sub">The logo is always black or white, never recoloured. Fonts: Playfair Display for headlines, Montserrat for body and prices.</p></section>
 <section class="panel"><h2>Voice and catchphrases</h2><p class="sub">Warm, regal, grounded. Clear prices, honest delivery, no hype.</p><ul class="list">${tg.map(t=>`<li><div style="font-family:'Playfair Display',Georgia,serif;font-size:16px">${esc(t)}</div></li>`).join('')}</ul></section></div>`};
-document.addEventListener('change',e=>{const t=e.target;if(t.id=='csvf'&&t.files[0]){const fr=new FileReader();fr.onload=()=>{$('#csvt').value=fr.result};fr.readAsText(t.files[0])}else if(t.id=='rst'&&t.files[0]){const fr=new FileReader();fr.onload=()=>{try{const o=JSON.parse(fr.result);if(!o.customers||!o.orders)throw 0;S=syFix(o);ensureStock();ensureMore();refresh();modal('<h2>Backup restored</h2>')}catch(x){modal('<h2>That file is not a Command Centre backup</h2>')}};fr.readAsText(t.files[0])}});
+document.addEventListener('change',e=>{const t=e.target;if(t.id=='csvf'&&t.files[0]){const fr=new FileReader();fr.onload=()=>{$('#csvt').value=fr.result};fr.readAsText(t.files[0])}else if(t.id=='rst'&&t.files[0]){const f0=t.files[0];(/\.gz$/i.test(f0.name)?new Response(f0.stream().pipeThrough(new DecompressionStream('gzip'))).text():f0.text()).then(tx=>{try{const o=JSON.parse(tx);if(!o.customers||!o.orders)throw 0;S=syFix(o);ensureStock();ensureMore();refresh();modal('<h2>Backup restored</h2>')}catch(x){modal('<h2>That file is not a Command Centre backup</h2>')}}).catch(()=>modal('<h2>That file is not a Command Centre backup</h2>'))}});
 
 /* ===== v4: Supabase cloud sync (members only, row-level security) ===== */
 const SB_URL='https://rbiukpgjyymubtkpzzel.supabase.co',SB_KEY='sb_publishable_ys1f_Gt739sQswM1bRtihA_V3lB6OFz';
@@ -615,9 +615,9 @@ AL.customers.lane=['lane','region','market'];Object.assign(AL.customers,{email:[
 const _vd=V.debtors;V.debtors=()=>{const o=S.customers.filter(c=>+c.owed0).sort((a,b)=>b.owed0-a.owed0),ow=o.filter(c=>c.owed0>0);return _vd()+`<section class="panel"><div class="ph"><div><h2>Opening balances from the old invoice system</h2><p class="sub">${ow.length} customers owe ${fm(sum(ow,c=>c.owed0))}. Negative amounts are credit held for the customer. Clear a balance by editing the customer.</p></div></div>${o.length?tbl(['Customer','Phone','~Balance','Notes'],o.map(c=>['',[cn(c.id),esc(c.phone||''),(c.owed0<0?'<span class="chip g">credit</span> ':'')+fm(Math.abs(c.owed0)),esc(String(c.notes||'').slice(0,80))]])):'<p class="sub">No opening balances loaded.</p>'}</section>`};
 
 /* ===== v10: Excel and Sheets import, debtors import, one version ===== */
-const APP_VERSION='v23 \u00B7 1 Dec 2026';
+const APP_VERSION='v24 \u00B7 2 Dec 2026';
 Object.assign(AL.customers,{name:AL.customers.name.concat(['clientname','businessname','company']),phone:AL.customers.phone.concat(['contactnumber','contactno','phonenumber','telephone']),city:AL.customers.city.concat(['address']),notes:AL.customers.notes.concat(['phonenote','alsolistedas']),bal:AL.customers.bal.concat(['balanceowed','amountowed'])});
-AL.debtors={name:['clientname','name','customer','client','businessname'],phone:['contactnumber','phone','mobile','tel','number'],addr:['address','location'],inv:['unpaidinvoices','invoices','unpaid'],bal:['balanceowed','balance','owed','amountowed','amount']};
+AL.debtors={name:['clientname','name','customer','client','businessname'],phone:['contactnumber','phone','mobile','tel','number'],addr:['address','location'],inv:['unpaidinvoices','invoices','unpaid'],email:['email','emailaddress','mail'],bal:['balanceowed','balance','owed','amountowed','amount']};
 TPL.debtors=['client name,contact number,address,unpaid invoices,balance owed','World Local Art,0536473138,Accra,1,39480'];
 let _xl=null;const xlLoad=()=>_xl||(_xl=new Promise((ok,no)=>{if(window.XLSX)return ok(window.XLSX);const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';sc.onload=()=>ok(window.XLSX);sc.onerror=()=>{_xl=null;no(new Error('load'))};document.head.appendChild(sc)}));
 const isXl=f=>/\.(xlsx|xlsm|xls|ods)$/i.test(f.name||'');
@@ -630,7 +630,7 @@ if(ix.bal<0||(ix.name<0&&ix.phone<0)){modal('<h2>Columns not recognised</h2><p>T
 const g=(r,k)=>ix[k]>=0?String(r[ix[k]]??'').trim():'';let add=0,upd=0,bad=0,tot=0;
 R.forEach(r=>{const nm=g(r,'name'),ph=g(r,'phone'),b=pn(g(r,'bal'));if(!(nm||ph)||!b||/^(grand|sub)?\s*total/i.test(nm)||String(g(r,'bal')).trim()[0]=='='){bad++;return}const d9=String(ph).replace(/\D/g,'').slice(-9);let c=S.customers.find(x=>(d9.length>=9&&String(x.phone||'').replace(/\D/g,'').slice(-9)==d9)||(nm&&nk(x.name)==nk(nm)));
 if(!c){c={id:uid('c'),name:nm||ph,city:g(r,'addr')||'',lane:'Ghana',type:'wholesale',ref:'',lv:null,phone:ph,notes:'',country:'Ghana',from:''};S.customers.push(c);add++}else upd++;
-c.owed0=b;c.inv0=pn(g(r,'inv'))||c.inv0||0;if(!c.type)c.type='wholesale';tot+=b});
+if(!c.email){const em0=g(r,'email');if(em0)c.email=em0.toLowerCase()}c.owed0=b;c.inv0=pn(g(r,'inv'))||c.inv0||0;if(!c.type)c.type='wholesale';tot+=b});
 refresh();modal(`<h2>Debtors imported</h2><p><b>${add}</b> new customers, <b>${upd}</b> existing customers updated, <b>${bad}</b> rows skipped. Total owed in this file: <b>${fm(tot)}</b>.</p><p class="sub">Importing the same file again just sets the same balances, never doubles them.</p><div class="tools"><button class="btn" data-t="debtors" data-a="close">See debtors</button></div>`)}
 const _di=doImport;doImport=function(){const ty=($('#itype')||{}).value,tx=($('#csvt')||{}).value||'';if(ty=='debtors'){if(!tx.trim()){modal('<h2>Nothing to import</h2><p>Choose a CSV or Excel file or paste the rows first.</p>');return}importDebtors(tx);return}_di()};
 const _vd10=V.debtors;V.debtors=()=>_vd10()+`<section class="panel"><h2>Import debtors</h2><p class="sub help">Upload a CSV or Excel file with Client Name, Contact Number, Address, Unpaid Invoices and Balance Owed. Customers are matched by phone number, so nobody is duplicated.</p><input type="file" id="dbf" accept=".csv,.tsv,.txt,.xlsx,.xls,.xlsm,.ods,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"> <span class="sub" id="dbn"></span><textarea id="dbt" rows="4" placeholder="Or paste the rows here, including the header line"></textarea><div class="tools"><button class="btn" data-a="dbimp">Import debtors</button><button class="btn alt" data-a="dbtpl">Download template</button></div></section>`;
@@ -816,7 +816,7 @@ const uni=(a,b)=>{const s=new Set();return[...(a||[]),...(b||[])].filter(x=>{con
 /* only used if two devices save at the very same moment: nothing is dropped */
 function merge(cloud,loc){const out=clone(cloud);
 Object.keys(MK).forEach(k=>{const m=new Map();(cloud[k]||[]).forEach(x=>m.set(kid(k,x),x));(loc[k]||[]).forEach(x=>m.set(kid(k,x),clone(x)));out[k]=[...m.values()]});
-['log','wlog','snaps','know'].forEach(k=>{out[k]=uni(cloud[k],loc[k])});
+['wlog','snaps','know'].forEach(k=>{out[k]=uni(cloud[k],loc[k])});{const lm=new Map();window.logIds(clone(cloud.log||[])).concat(window.logIds(clone(loc.log||[]))).forEach(x=>lm.set(x.id||JSON.stringify(x),x));out.log=[...lm.values()]}
 ['biz','goals','prefs','chk','tiers','out','rules','levels','rcpt'].forEach(k=>{if(loc[k]!==undefined)out[k]=clone(loc[k])});
 return out}
 function inPlace(m){Object.keys(m).forEach(k=>{if(Array.isArray(m[k])&&Array.isArray(S[k])){S[k].length=0;m[k].forEach(x=>S[k].push(x))}else S[k]=m[k]})}
@@ -959,7 +959,7 @@ inp.addEventListener('focus',()=>{if(sl.value=='__new')return;inp.select&&inp.se
 inp.addEventListener('input',()=>{if(sl.value=='__new'){sl.value='__none';nb.hidden=true}show(inp.value)});
 lst.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;err.hidden=true;
 if(b.dataset.new){sl.value='__new';inp.value='New customer';lst.hidden=true;nb.hidden=false;nb.querySelector('.nn').focus();return}
-sl.value=b.dataset.v;inp.value=label();lst.hidden=true;if(nb)nb.hidden=true});
+sl.value=b.dataset.v;inp.value=label();lst.hidden=true;if(nb)nb.hidden=true;sl.dispatchEvent(new Event('change',{bubbles:true}))});
 $('#modal').addEventListener('click',e=>{if(!box.contains(e.target))lst.hidden=true});
 const prep=()=>{
 if(sl.value=='__none'){err.textContent=isC?'Choose a customer, pick Walk-in, or add a new customer.':'Please choose one.';err.hidden=false;inp.focus();return false}
@@ -1260,9 +1260,9 @@ if(FORM.t=='Edit supply'&&FORM.v&&FORM.v.id){const a=f.querySelector('.fa');if(a
 
 /* ---------- import by category ---------- */
 AL.supplies={d:['date','supplydate','day'],sup:['supplier','suppliername','supplyname','vendor','weaver','seller','name'],phone:['phone','whatsapp','mobile','tel','contactnumber','contact'],i:['product','item','productname','description','material'],q:['qty','quantity','units'],p:['unitprice','price','unitcost','cost','each'],amt:['amount','total','value','linetotal'],s:['status','paymentstatus','payment'],pay:['paymenttype','method','paidvia','paymentmethod'],paid:['paid','amountpaid','paidsofar'],due:['due','duedate','paymentdue'],n:['notes','note','comments']};
-AL.suppliers={name:['name','supplier','suppliername','supplyname','vendor','weaver'],phone:['phone','whatsapp','mobile','tel','contactnumber','contact'],phone2:['phone2','secondnumber','secondphone','altphone'],loc:['location','city','address','town','area'],n:['notes','note','comments']};
+AL.suppliers={name:['name','supplier','suppliername','supplyname','vendor','weaver'],phone:['phone','whatsapp','mobile','tel','contactnumber','contact'],phone2:['phone2','secondnumber','secondphone','altphone'],loc:['location','city','address','town','area'],email:['email','emailaddress','mail'],n:['notes','note','comments']};
 TPL.supplies=['date,supplier,phone,product,qty,unit price,status,payment type,amount paid','2026-11-10,Amina Weavers,0244000000,Fugu fabric 6 yard,4,650,Credit,MoMo,1000'];
-TPL.suppliers=['name,phone,second phone,location,notes','Amina Weavers,0244000000,,Tamale,Hand-woven strips'];
+TPL.suppliers=['name,phone,second phone,email,location,notes','Amina Weavers,0244000000,,amina@example.com,Tamale,Hand-woven strips'];
 const CATN={orders:'Orders and past sales',customers:'Customers',expenses:'Expenses',stock:'Stock and prices',debtors:'Debtors',supplies:'Supplies from suppliers',suppliers:'Suppliers (list)'};
 const REQ={orders:[['d'],['i']],expenses:[['d'],['amt']],stock:[['n']],debtors:[['bal'],['name','phone']],supplies:[['sup'],['i']],suppliers:[['name']],customers:[['name','biz','phone']]};
 const REQN={d:'Date',i:'Item or product',amt:'Amount',n:'Item name',bal:'Balance owed',name:'Name',phone:'Phone',sup:'Supplier',biz:'Business'};
@@ -1293,7 +1293,7 @@ function importSup(txt,ty){const sc=hdrScan(txt,ty),R=sc.R.slice(sc.bi),h=(R.shi
 const g=(r,k)=>ix[k]>=0?String(r[ix[k]]??'').trim():'';let add=0,upd=0,skip=0;const bad=[];
 const find=(nm,ph)=>{const a=nk(nm),b=String(ph||'').replace(/\D/g,'').slice(-9);return SUPS().find(s=>(a&&nk(s.name)==a)||(b.length>=9&&String(s.phone||'').replace(/\D/g,'').slice(-9)==b))};
 R.forEach((r,n)=>{const ln=sc.bi+n+2;
-if(ty=='suppliers'){const nm=g(r,'name')||g(r,'phone');if(!nm||/^(grand|sub)?\s*total$/i.test(nm)){skip++;return}const ex=find(nm,g(r,'phone'));if(ex){if(!ex.phone)ex.phone=g(r,'phone');if(!ex.phone2)ex.phone2=g(r,'phone2');if(!ex.loc)ex.loc=g(r,'loc');if(!ex.notes)ex.notes=g(r,'n');upd++}else{SUPS().push({id:uid('sx'),name:nm,phone:g(r,'phone'),phone2:g(r,'phone2'),loc:g(r,'loc'),notes:g(r,'n')});add++}return}
+if(ty=='suppliers'){const nm=g(r,'name')||g(r,'phone');if(!nm||/^(grand|sub)?\s*total$/i.test(nm)){skip++;return}const ex=find(nm,g(r,'phone'));if(ex){if(!ex.phone)ex.phone=g(r,'phone');if(!ex.phone2)ex.phone2=g(r,'phone2');if(!ex.loc)ex.loc=g(r,'loc');if(!ex.email)ex.email=g(r,'email');if(!ex.notes)ex.notes=g(r,'n');upd++}else{SUPS().push({id:uid('sx'),name:nm,phone:g(r,'phone'),phone2:g(r,'phone2'),email:g(r,'email'),loc:g(r,'loc'),notes:g(r,'n')});add++}return}
 const nm=g(r,'sup'),i=g(r,'i');if(/^(grand|sub)?\s*total$/i.test(nm)){skip++;return}if(!nm){bad.push('Row '+ln+': no supplier');return}if(!i){bad.push('Row '+ln+': no product');return}
 const dr=g(r,'d'),d=dr?pd(dr):T;if(dr&&!d){bad.push('Row '+ln+': date not understood');return}
 const q=pn(g(r,'q'))||1,stk=S.stock.find(x=>nk(x.n)==nk(i));let p=pn(g(r,'p'));if(!p&&ix.amt>=0)p=pn(g(r,'amt'))/q;if(!p&&stk)p=+stk.cost||0;if(!p){bad.push('Row '+ln+': no unit price or amount');return}
@@ -1415,5 +1415,193 @@ const lo=S.stock.filter(x=>x.q<=x.min);
 if(lo.length)it.push(['a',lo.length+' stock line'+s(lo.length)+' at or below the minimum',names(lo.map(x=>x.n)),'stock','Open stock']);
 return'<section class="panel"><div class="ph"><div><h2>Needs attention</h2><p class="sub help">What to follow up today.</p></div></div>'+(it.length?it.map(([c,t,d,go,b])=>'<div class="msg" style="display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;border-left:4px solid var(--'+(c=='b'?'bad':'amber')+')"><div><b>'+esc(t)+'</b><div class="sub">'+esc(d)+'</div></div><button class="btn alt sm" data-a="goto:'+go+'">'+b+'</button></div>').join(''):'<p class="sub">All clear. Nothing needs follow-up today.</p>')+'</section>'}
 const _vo22=V.overview;V.overview=()=>todo()+_vo22();
+})();
+
+/* ===== v24: stock movements you can fix, emails, compact Drive backup, day rollover ===== */
+(function(){
+const EM=/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/,nz=s=>String(s||'').replace(/\s+/g,' ').trim().toLowerCase(),X={emg:'debtors',emq:'',emn:40};
+const DRIVE='https://drive.google.com/drive/folders/1_5oPfF6lAkjQfoGskLMmjWt8xuuI0wUF?usp=sharing';
+F.mq=F.mq||'';F.mf=F.mf||'all';F.mn=F.mn||30;
+
+/* every stock movement gets a stable id, the same on every device */
+function h32(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0).toString(36)}
+window.logIds=arr=>{const have=new Set(arr.filter(x=>x&&x.id).map(x=>x.id));arr.forEach(l=>{if(!l||l.id)return;const b=h32([l.d,l.i,l.q,l.why].join('|'));let n=1,id;do{id='m'+b+'_'+n++}while(have.has(id));have.add(id);l.id=id});return arr};
+const _sv24=save;save=function(){window.logIds(S.log=S.log||[]);return _sv24.apply(this,arguments)};
+const _em24=ensureMore;ensureMore=function(){_em24.apply(this,arguments);window.logIds(S.log=S.log||[])};
+
+const cn24=id=>id?((S.customers.find(c=>c.id==id)||{}).name||'Unknown'):'Walk-in';
+const stkBy=l=>S.stock.find(s=>s.id&&s.id==l.sid)||S.stock.find(s=>s.n==l.i)||S.stock.find(s=>nz(s.n)==nz(l.i))||null;
+function mvMatch(){const used=new Set(),map={},ords=S.orders.filter(o=>o.dec=='y'&&o.s!='Cancelled');
+S.log.filter(l=>l.why=='Sold').forEach(l=>{const s=stkBy(l),o=ords.find(o=>!used.has(o.id)&&o.d==l.d&&(+o.q||0)==-l.q&&(s?(o.sid==s.id||o.i==s.n):nz(o.i)==nz(l.i)));if(o){used.add(o.id);map[l.id]=o}});
+return{map,orphanOrders:ords.filter(o=>!used.has(o.id))}}
+function mvAll(){const m=mvMatch();return S.log.map((l,i)=>({l,i,s:stkBy(l),o:m.map[l.id]||null})).sort((a,b)=>a.l.d<b.l.d?1:a.l.d>b.l.d?-1:b.i-a.i)}
+function mvFilt(){const q=nz(F.mq),f=F.mf||'all';return mvAll().filter(x=>{const l=x.l;if(f=='sold'&&l.why!='Sold')return false;if(f=='in'&&!(l.q>0))return false;if(f=='out'&&!(l.q<0&&l.why!='Sold'))return false;if(f=='noorder'&&!(l.why=='Sold'&&!x.o))return false;if(f=='nolink'&&x.s)return false;if(q&&!(nz(l.i).includes(q)||nz(l.why).includes(q)||nz(x.s&&x.s.n).includes(q)||nz(l.d).includes(q)))return false;return true})}
+function mvList(){const a=mvFilt(),n=F.mn||30,rows=a.slice(0,n).map(x=>{const l=x.l;return['',[dfmt(l.d),esc(x.s?x.s.n:l.i)+(x.s?'':' '+chip('line not found','a')),'<b>'+(l.q>0?'+':'')+l.q+'</b>',esc(l.why||'')+(l.why=='Sold'?'<br>'+(x.o?'<span class="sub">'+esc(cn24(x.o.c))+', '+fm(x.o.q*x.o.p)+'</span>':chip('no matching order','a')):''),'<button class="btn sm" data-a="mvedit:'+esc(l.id)+'">Edit</button> <button class="btn bad sm" data-a="mvdelq:'+esc(l.id)+'">Delete</button>']]});
+return(rows.length?tbl(['Date','Item','~Change','Reason','Fix a mistake'],rows):'<p class="sub">No movements match.</p>')+(a.length>n?'<div class="tools"><button class="btn alt" data-a="mvmore">Show more ('+(a.length-n)+' left)</button></div>':'')}
+function mvPanel(){const m=mvMatch(),ns=S.log.filter(l=>l.why=='Sold'&&!m.map[l.id]).length,no=m.orphanOrders.length;
+return'<section class="panel" id="mvp"><div class="ph"><div><h2>Stock movements</h2><p class="sub help">Every time stock goes out or comes in. If one is a mistake, tap Edit to correct it or Delete to remove it. The stock level on that line moves with it.</p></div></div>'+
+(ns||no?'<div class="msg">'+(ns?'<b>'+ns+' sold movement'+(ns>1?'s have':' has')+' no matching order.</b> Stock came off for a sale that is not in Orders. <button class="btn alt sm" data-a="mvfilt:noorder">Show them</button> ':'')+(no?'<b>'+no+' order'+(no>1?'s':'')+' marked take from stock '+(no>1?'have':'has')+' no movement.</b>':'')+'</div>':'<p class="sub">Every sold movement matches an order.</p>')+
+'<div class="tools"><input id="mvq" type="search" placeholder="Search item, reason or date" value="'+esc(F.mq)+'"><select id="mvf">'+[['all','All movements'],['sold','Sold'],['in','Added'],['out','Taken out, not sold'],['noorder','Sold, no matching order'],['nolink','Line not found']].map(o=>'<option value="'+o[0]+'"'+((F.mf||'all')==o[0]?' selected':'')+'>'+o[1]+'</option>').join('')+'</select></div><div id="mvl">'+mvList()+'</div></section>'}
+const _vs24=V.stock;V.stock=()=>{const h=_vs24(),i=h.indexOf('<section class="panel"><h2>Stock movements</h2>');return i<0?h:h.slice(0,i)+mvPanel()};
+const mvUpd=()=>{const el=$('#mvl');if(el)el.innerHTML=mvList()};
+function mvEdit(id){const l=S.log.find(x=>x.id==id);if(!l)return;const old=stkBy(l),why=['Sold','Sold outside the shop','Damaged','Gift or sample','Returned to weaver','Other','New from weavers','Returned by customer','Count correction'];if(l.why&&!why.includes(l.why))why.push(l.why);
+form({t:'Edit stock movement',f:[['d','Date','date'],['sid','Stock line','sel',[['','Not linked to a line'],...S.stock.map(s=>[s.id,s.n])]],['dir','Direction','sel',[['-1','Taken out'],['1','Added to stock']]],['q','Quantity','number'],['why','Reason','sel',why],['ap',old?'Change the stock level to match':'Change the stock level (the old line was not found, so the old effect cannot be undone)','sel',[['y','Yes'],['n','No, record only']]]],
+v:{d:l.d,sid:old?old.id:'',dir:l.q<0?'-1':'1',q:Math.abs(l.q),why:l.why||'Other',ap:old?'y':'n'},
+check:r=>!(+r.q>0)?'Enter a quantity above 0.':!r.d?'Choose the date.':'',
+ok:r=>{const nq=Math.abs(+r.q)*(+r.dir),ns=S.stock.find(s=>s.id==r.sid)||null;
+if(r.ap=='y'){if(old&&ns&&old===ns)ns.q=Math.max(0,(+ns.q||0)+nq-l.q);else{if(old)old.q=Math.max(0,(+old.q||0)-l.q);if(ns)ns.q=Math.max(0,(+ns.q||0)+nq)}}
+l.d=r.d;l.q=nq;l.why=r.why;if(ns){l.sid=ns.id;l.i=ns.n}else delete l.sid}})}
+function mvDelQ(id){const l=S.log.find(x=>x.id==id);if(!l)return;const s=stkBy(l),after=s?Math.max(0,(+s.q||0)-l.q):null;
+modal('<h2>Delete this movement?</h2><p><b>'+dfmt(l.d)+'</b> · '+esc(s?s.n:l.i)+' · <b>'+(l.q>0?'+':'')+l.q+'</b> · '+esc(l.why||'')+'</p>'+(s?'<p class="sub">Stock on this line is '+s.q+' now. Putting it back makes it '+after+'.</p>':'<p class="sub">The stock line for this movement was not found, so the stock level cannot be changed from here. Edit the line itself if its number is wrong.</p>')+(l.why=='Sold'?'<p class="sub">An order for this sale, if there is one, stays in Orders.</p>':'')+'<div class="tools">'+(s?'<button class="btn bad" data-a="mvdelx:'+esc(id)+':y">Delete and put the stock back</button>':'')+'<button class="btn '+(s?'alt':'bad')+'" data-a="mvdelx:'+esc(id)+':n">Delete only, leave the stock level</button><button class="btn alt" data-a="close">Keep it</button></div>')}
+function mvDelX(v){const[id,mode]=v.split(':'),l=S.log.find(x=>x.id==id);if(!l)return;const s=stkBy(l);if(mode=='y'&&s)s.q=Math.max(0,(+s.q||0)-l.q);S.log.splice(S.log.indexOf(l),1);closeM();refresh()}
+
+/* orders from pre orders: pick the matching stock line */
+function pcFix(id){const x=(S.pre||[]).find(z=>z.id==id),sel=document.querySelector('#modal [name=i]');if(!x||!sel||S.stock.some(s=>s.n==x.i))return;const k=nk(x.i),c=S.stock.filter(s=>k&&nk(s.n).startsWith(k)&&+s.price==+x.p);if(c.length!=1)return;const m=c[0],o=[...sel.options].find(z=>z.value==m.n);if(!o)return;sel.value=m.n;sel.dispatchEvent(new Event('change',{bubbles:true}));const pk=sel.parentNode.querySelector('.pk>input');if(pk)pk.value=o.textContent;const d=document.querySelector('#modal [name=dec]');if(d&&(+m.q||0)>=(+x.q||0))d.value='y'}
+
+/* emails */
+const emBad=r=>!r.email||!EM.test(String(r.email).trim());
+function emSets(){const ds=new Set(dAll().map(i=>i.c.id));return{debtors:S.customers.filter(c=>ds.has(c.id)&&emBad(c)),suppliers:(S.sups||[]).filter(emBad),customers:S.customers.filter(emBad)}}
+function emBanner(g){const n=emSets()[g].length;return n?'<div class="msg" style="display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap"><div><b>'+n+' '+(g=='suppliers'?'supplier':g=='debtors'?'debtor':'customer')+(n>1?'s':'')+' without a valid email.</b><div class="sub">Add them so you can reach people outside WhatsApp.</div></div><button class="btn alt sm" data-a="emfix:'+g+'">Add emails</button></div>':''}
+['customers','debtors','suppliers'].forEach(t=>{const o=V[t];if(o)V[t]=()=>emBanner(t)+o()});
+const emRec=(k,id)=>k=='sup'?(S.sups||[]).find(x=>x.id==id):S.customers.find(x=>x.id==id);
+function emList(){const s=emSets(),g=X.emg,q=nz(X.emq),dq=q.replace(/\D/g,'');let a=(s[g]||[]).map(r=>({r,k:g=='suppliers'?'sup':'cust'}));
+if(q)a=a.filter(x=>nz(x.r.name).includes(q)||nz(x.r.biz).includes(q)||(dq.length>=3&&String(x.r.phone||'').replace(/\D/g,'').includes(dq)));
+a.sort((x,y)=>String(x.r.name).localeCompare(String(y.r.name)));
+const rows=a.slice(0,X.emn).map(x=>'<div style="display:grid;gap:4px;padding:10px 0;border-bottom:1px solid var(--line)"><div><b>'+esc(x.r.name||x.r.phone||'No name')+'</b> <span class="sub">'+esc(x.r.phone||'')+'</span>'+(x.r.email?' '+chip('not a valid email','b'):'')+'</div><input type="email" inputmode="email" autocomplete="off" data-em="'+x.k+':'+esc(x.r.id)+'" placeholder="name@example.com" value="'+esc(x.r.email||'')+'"><span class="sub emst"></span></div>').join('');
+return(rows||'<p class="sub">Nobody here is missing an email.</p>')+(a.length>X.emn?'<div class="tools"><button class="btn alt" data-a="emmore">Show more ('+(a.length-X.emn)+' left)</button></div>':'')}
+const emUpd=()=>{const el=$('#eml');if(el)el.innerHTML=emList()};
+function emOpen(g){X.emg=g;X.emq='';X.emn=40;const s=emSets();modal('<h2>Add missing emails</h2><p class="sub">Type or paste the address. It saves when you leave the box. Only valid addresses are saved. Contacts who are not on this list already have one.</p><div class="tools"><select id="emg">'+[['debtors','Debtors ('+s.debtors.length+')'],['suppliers','Suppliers ('+s.suppliers.length+')'],['customers','All customers ('+s.customers.length+')']].map(o=>'<option value="'+o[0]+'"'+(o[0]==g?' selected':'')+'>'+o[1]+'</option>').join('')+'</select><input id="emq" type="search" placeholder="Search name or number"></div><div id="eml">'+emList()+'</div><div class="tools"><button class="btn" data-a="close">Done</button></div>',true)}
+function emEdit(v){const[k,...r]=v.split(':'),rec=emRec(k,r.join(':'));if(!rec)return;form({t:'Email: '+(rec.name||'contact'),f:[['email','Email address']],v:{email:rec.email||''},check:x=>{const e=(x.email||'').trim();return e&&!EM.test(e)?'That email address does not look right. Check it and try again.':''},ok:x=>{rec.email=(x.email||'').trim().toLowerCase()}})}
+function emInject(k,id){const h=document.querySelector('#modal .mb h2'),rec=emRec(k,id);if(!h||!rec||h.parentNode.querySelector('.emln'))return;const e=rec.email,p=document.createElement('p');p.className='sub emln';p.style.margin='6px 0';p.innerHTML='Email: '+(e?(EM.test(e)?'<a href="mailto:'+esc(e)+'">'+esc(e)+'</a>':'<b style="color:#b3261e">'+esc(e)+' (not a valid email)</b>'):'<b style="color:#b3261e">not added yet</b>')+' <button class="btn alt sm" data-a="emedit:'+k+':'+esc(id)+'">'+(e?'Change':'Add email')+'</button>';h.after(p)}
+const _dp24=dProf;dProf=function(id){_dp24(id);emInject('cust',id)};
+function supForm(id,isNew){const rec=isNew?null:(S.sups||[]).find(x=>x.id==id);if(!isNew&&!rec)return;const v=isNew?{id:uid('sx'),name:'',phone:'',phone2:'',email:'',loc:'',notes:''}:{email:'',...rec};
+form({t:isNew?'Add supplier':'Edit supplier',f:[['name','Supplier name'],['phone','WhatsApp or phone number'],['phone2','Second number'],['email','Email'],['loc','Location'],['notes','Notes','area']],v,
+del:isNew?null:()=>{if((S.supl||[]).some(x=>x.sup==rec.id)){setTimeout(()=>modal('<h2>Cannot delete yet</h2><p>'+esc(rec.name)+' has supplies recorded. Delete or move those supplies first.</p>'),80);return}S.sups.splice(S.sups.indexOf(rec),1)},
+check:r=>{if(!(r.name||'').trim()&&!(r.phone||'').trim())return'Enter a name or a number.';const e=(r.email||'').trim();return e&&!EM.test(e)?'That email address does not look right.':''},
+ok:r=>{r.name=(r.name||'').trim()||(r.phone||'').trim();r.email=(r.email||'').trim().toLowerCase();if(isNew)(S.sups=S.sups||[]).push({...v,...r});else Object.assign(rec,r)}})}
+const _e24=edit;edit=function(kind,id,isNew,pre){if(kind=='sup'){supForm(id,isNew);return}const r=_e24.apply(this,arguments);
+if(kind=='cust'&&FORM&&FORM.v){const ck=FORM.check,ok=FORM.ok;FORM.check=x=>{const m=ck?ck(x):'';if(m)return m;const e=(x.email||'').trim();return e&&!EM.test(e)?'That email address does not look right.':''};FORM.ok=x=>{x.email=(x.email||'').trim().toLowerCase();return ok(x)}}return r};
+
+/* backup: one small compressed file, sent to the Drive folder */
+async function bkBlob(){const s=JSON.stringify(S);if(window.CompressionStream){try{const cs=new CompressionStream('gzip'),w=cs.writable.getWriter();w.write(new TextEncoder().encode(s));w.close();return{blob:new Blob([await new Response(cs.readable).arrayBuffer()],{type:'application/gzip'}),gz:true,raw:s.length}}catch(e){}}return{blob:new Blob([s],{type:'application/json'}),gz:false,raw:s.length}}
+const kb=n=>(n/1024).toFixed(n<10240?1:0)+' KB';
+async function bkDrive(){modal('<h2>Preparing the backup</h2><p class="sub">Making the smallest possible file.</p>');
+const{blob,gz,raw}=await bkBlob(),d=new Date(),p=n=>String(n).padStart(2,'0'),name='MoTribe-backup-'+T+'-'+p(d.getHours())+p(d.getMinutes())+'-'+String(APP_VERSION).split(' ')[0]+(gz?'.json.gz':'.json'),file=new File([blob],name,{type:blob.type});let shared=false,how='downloaded';
+try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});shared=true;how='shared'}}catch(e){if(e&&e.name=='AbortError'){closeM();return}}
+if(!shared){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+S.prefs=S.prefs||{};S.prefs.bk=new Date().toISOString();S.prefs.bkn=name;save();
+modal('<h2>Backup ready</h2><p><b>'+esc(name)+'</b></p><p class="sub">'+kb(blob.size)+(gz?' compressed, from '+kb(raw)+'.':'.')+(how=='shared'?' Choose Google Drive in the share sheet, then the <b>back up</b> folder.':' It was saved to this device. Drag it into the <b>back up</b> folder in Drive, or upload it there.')+'</p><div class="tools"><a class="btn" target="_blank" rel="noopener" style="text-decoration:none" href="'+DRIVE+'">Open the back up folder</a><button class="btn alt" data-a="close">Done</button></div><p class="sub">You can restore this file in Settings, Backup and restore.</p>')}
+function bkPanel(){const t=(S.prefs||{}).bk;return'<section class="panel"><h2>Back up to Google Drive</h2><p class="sub">Makes one small compressed file and sends it to your <b>back up</b> folder in Drive. Take one every week and before any big import. Nightly, weekly and month-end copies are also kept inside Supabase.</p><div class="tools"><button class="btn" data-a="bkdrive">Back up now</button><a class="btn alt" target="_blank" rel="noopener" style="text-decoration:none" href="'+DRIVE+'">Open the back up folder</a></div><p class="sub">'+(t?'Last backup file made: '+new Date(t).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+'.':'No backup file made from this screen yet.')+' App version '+esc(APP_VERSION)+'.</p></section>'}
+const _vst24=V.settings;V.settings=()=>{const h=_vst24(),k='<section class="panel"><h2>Your data</h2>',i=h.indexOf(k);return i<0?h+bkPanel():h.slice(0,i)+bkPanel()+h.slice(i)};
+
+/* actions and typing */
+const _a24=act;act=function(a){const[k,...r]=String(a).split(':'),v=r.join(':');
+if(k=='mvedit'){mvEdit(v);return}if(k=='mvdelq'){mvDelQ(v);return}if(k=='mvdelx'){mvDelX(v);return}
+if(k=='mvmore'){F.mn=(F.mn||30)+30;mvUpd();return}if(k=='mvfilt'){F.mf=v;F.mn=30;render();return}
+if(k=='bkdrive'){bkDrive();return}if(k=='emfix'){emOpen(v);return}if(k=='emedit'){emEdit(v);return}if(k=='emmore'){X.emn+=40;emUpd();return}
+const o=_a24.apply(this,arguments);
+if(k=='export')setTimeout(()=>{const t=document.querySelector('#modal .tools');if(t&&!t.querySelector('[data-a="bkdrive"]')){const b=document.createElement('button');b.className='btn';b.dataset.a='bkdrive';b.textContent='Back up to Drive (smallest file)';t.prepend(b)}},0);
+if(k=='sprof')setTimeout(()=>emInject('sup',v),0);
+if(k=='pconv')setTimeout(()=>pcFix(v),250);
+return o};
+document.addEventListener('input',e=>{const t=e.target;if(t.id=='mvq'){F.mq=t.value;F.mn=30;mvUpd()}else if(t.id=='emq'){X.emq=t.value;X.emn=40;emUpd()}});
+document.addEventListener('change',e=>{const t=e.target;if(t.id=='mvf'){F.mf=t.value;F.mn=30;mvUpd()}else if(t.id=='emg'){X.emg=t.value;X.emn=40;emUpd()}
+else if(t.dataset&&t.dataset.em){const[k,...r]=t.dataset.em.split(':'),rec=emRec(k,r.join(':')),st=t.parentNode.querySelector('.emst'),val=t.value.trim();if(!rec||!st)return;if(!val){st.textContent='';return}if(!EM.test(val)){st.textContent='Not a valid email yet.';st.style.color='#b3261e';return}rec.email=val.toLowerCase();save();st.textContent='Saved';st.style.color='#2B5C6C'}});
+
+/* a phone left open overnight must not keep yesterday as today */
+const day=()=>{if(new Date().toISOString().slice(0,10)!==T&&SY.loaded&&!SY.dirty&&!SY.pushing&&$('#modal').hidden&&!/INPUT|SELECT|TEXTAREA/.test((document.activeElement||{}).tagName||''))location.reload()};
+setInterval(day,60000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible')day()});
+})();
+
+/* ===== v24 part 2: discount and price check, auto price, send receipts, Q1-Q4 and calendar ===== */
+(function(){
+const rnd2=n=>Math.round(n*100)/100,cn=id=>id?((S.customers.find(c=>c.id==id)||{}).name||'Unknown'):'Walk-in';
+const stk=(sid,n)=>S.stock.find(s=>sid&&s.id==sid)||S.stock.find(s=>s.n==n)||null;
+
+/* order form: discount box, price fills in when an item is chosen, price may not go below the list price without a discount */
+const _of25=SCH.order.f;SCH.order.f=n=>_of25(n).flatMap(x=>x[0]=='p'?[['p','Unit price (\u20B5), fills in when you choose an item','number'],['disc','Discount % (leave empty for no discount)','number']]:[x]);
+document.addEventListener('change',e=>{const t=e.target;if(!t||t.name!='i')return;const f=t.closest&&t.closest('#modal form');if(!f||!f.querySelector('[name=disc]'))return;const s=S.stock.find(z=>z.n==t.value),p=f.querySelector('[name=p]');if(s&&p)p.value=s.price});
+const _e25=edit;edit=function(kind,id,isNew,pre){const r=_e25.apply(this,arguments);
+if(kind=='order'&&FORM&&FORM.v&&(isNew||FORM.v.id==id)){const rec0=isNew?null:S.orders.find(o=>o.id==id),f=document.querySelector('#modal form');
+if(rec0&&f&&+rec0.disc>0&&rec0.up){const p=f.querySelector('[name=p]'),d=f.querySelector('[name=disc]');if(p)p.value=rec0.up;if(d)d.value=rec0.disc}
+const ck=FORM.check,ok=FORM.ok;
+FORM.check=x=>{const m=ck?ck(x):'';if(m)return m;const s=S.stock.find(z=>z.n==x.i),d=+x.disc||0;if(d<0||d>100)return'The discount must be a percentage between 1 and 100, or empty for none.';const base=+x.p||(s?s.price:0);
+const changed=isNew||!rec0||x.i!=rec0.i||base!=(+rec0.up||+rec0.p)||d!=(+rec0.disc||0);
+if(s&&s.price>0&&!d&&base<s.price&&changed)return'\u20B5'+base+' is below the selling price of \u20B5'+s.price+'. To sell lower, type the discount % in the Discount box. Otherwise use \u20B5'+s.price+'.';return''};
+FORM.ok=x=>{const s=S.stock.find(z=>z.n==x.i),d=+x.disc||0,base=+x.p||(s?s.price:0);if(d>0){x.up=base;x.disc=d;x.p=rnd2(base*(1-d/100))}else{x.disc=0;x.up=0;x.p=base}return ok(x)}}
+return r};
+
+/* sales already recorded below the list price */
+function lowSales(){return S.orders.filter(o=>o.s!='Cancelled'&&!(+o.disc>0)).map(o=>({o,s:stk(o.sid,o.i)})).filter(x=>x.s&&x.s.price>0&&+x.o.p<x.s.price)}
+function lowPanel(){const l=lowSales();if(!l.length)return'';return'<section class="panel"><div class="ph"><div><h2>Sales below the list price ('+l.length+')</h2><p class="sub help">These were sold for less than the stock line\u2019s selling price and no discount was recorded. Open one to correct the price or add the discount %.</p></div></div>'+tbl(['Date','Customer','Item','~Qty','~Charged','~List price','~Short by',''],l.map(x=>['',[dfmt(x.o.d),esc(cn(x.o.c)),esc(x.o.i),x.o.q,fm(x.o.p),fm(x.s.price),fm((x.s.price-x.o.p)*x.o.q),'<button class="btn sm" data-e="order:'+esc(x.o.id)+'">Open</button>']]))+'</section>'}
+
+/* send a receipt: WhatsApp, email, SMS, share to any app, copy */
+const digs=p=>{let d=String(p||'').replace(/\D/g,'');if(d[0]=='0')d='233'+d.slice(1);return d};
+function rcContact(id){id=String(id);let r=null;if(id.startsWith('dep~')){const p=(S.pre||[]).find(z=>z.id==id.split('~')[1]);r=p&&S.customers.find(z=>z.id==p.c)}else{const o=S.orders.find(x=>x.id==id);if(o)r=S.customers.find(z=>z.id==o.c);else{const s=(S.supl||[]).find(x=>x.id==id);r=s&&(S.sups||[]).find(z=>z.id==s.sup)}}r=r||{};return{phone:r.phone||r.phone2||'',email:(r.email||'').trim(),name:r.name||''}}
+let RCX='';
+function rcSend(id){const m=document.querySelector('#modal .mb'),pre=m&&m.querySelector('pre');if(!pre||m.querySelector('.rcs'))return;RCX=pre.innerText;const c=rcContact(id),ph=digs(c.phone),enc=encodeURIComponent,sub='Your Mo Tribe receipt',old=m.querySelector('a[href*="wa.me"]');if(old)old.remove();
+const w=document.createElement('div');w.className='rcs';w.innerHTML='<p class="sub" style="margin:10px 0 4px"><b>Send this receipt</b>'+(c.name?' to '+esc(c.name):'')+'</p><div class="tools">'+
+'<a class="btn" target="_blank" rel="noopener" style="text-decoration:none" href="https://wa.me/'+ph+'?text='+enc(RCX)+'">WhatsApp</a>'+
+'<a class="btn alt" style="text-decoration:none" href="mailto:'+esc(c.email)+'?subject='+enc(sub)+'&body='+enc(RCX)+'">Email</a>'+
+'<a class="btn alt" style="text-decoration:none" href="sms:'+(ph?'+'+ph:'')+'?&body='+enc(RCX)+'">SMS</a>'+
+'<button class="btn alt" data-a="rcshare">Share (Instagram, Facebook, others)</button><button class="btn alt" data-a="rccopy">Copy text</button></div>'+
+'<p class="sub" style="margin:4px 0 0">'+(ph?'':'No phone number saved, so WhatsApp and SMS will ask you to choose the person. ')+(c.email?'':'No email saved, so Email will ask for the address. ')+'</p>';
+const tl=m.querySelector('.tools');tl?tl.before(w):m.appendChild(w)}
+const _sr25=window.showRcpt;window.showRcpt=function(id){const o=_sr25.apply(this,arguments);setTimeout(()=>rcSend(id),0);return o};
+async function rcCopy(btn){try{await navigator.clipboard.writeText(RCX)}catch(e){const t=document.createElement('textarea');t.value=RCX;document.body.appendChild(t);t.select();try{document.execCommand('copy')}catch(x){}t.remove()}if(btn)btn.textContent='Copied. Paste it into any chat'}
+
+/* Q1-Q4, months, weeks, days: money in and out */
+const CAL={y:+T.slice(0,4),lv:'y',q:null,m:null,w:null,d:null};
+function ledger(){const sales=[],ins=[],outs=[],pre=S.pre||[];
+S.orders.forEach(o=>{if(o.s=='Cancelled')return;const t=(+o.q||0)*(+o.p||0),who=cn(o.c),lab=who+' \u00B7 '+o.i+(o.q>1?' \u00D7'+o.q:'');sales.push({d:o.d,amt:t,k:'Sale',lab,sub:o.s=='Paid'?'Paid':'Not fully paid',e:'order:'+o.id});
+const got=o.s=='Paid'?t:Math.min(+o.paid||0,t),pays=o.pays||[],ps=sum(pays,p=>+p.amt||0),dep=sum(pre.filter(x=>x.oid==o.id&&x.st=='done'),x=>sum(x.deps||[],z=>+z.amt||0)),base=got-ps-dep;
+if(base>0.005)ins.push({d:o.d,amt:base,k:'Sale payment',lab,sub:o.pay||'',e:'order:'+o.id});pays.forEach(p=>{if(+p.amt>0)ins.push({d:p.d,amt:+p.amt,k:'Part payment on an order',lab,sub:p.pay||'',e:'order:'+o.id})})});
+S.customers.forEach(c=>(c.dpays||[]).forEach(p=>{if(+p.amt>0)ins.push({d:p.d,amt:+p.amt,k:'Old balance payment',lab:c.name||'Customer',sub:p.pay||'',e:'cust:'+c.id})}));
+pre.forEach(x=>(x.deps||[]).forEach(p=>{if(+p.amt>0)ins.push({d:p.d,amt:+p.amt,k:'Pre order deposit',lab:cn(x.c)+' \u00B7 '+x.i,sub:p.pay||'',e:'pre:'+x.id})}));
+S.expenses.forEach(x=>{if(+x.amt>0)outs.push({d:x.d,amt:+x.amt,k:x.cat||'Expense',lab:x.note||x.cat||'Expense',sub:'',e:'exp:'+x.id})});
+(S.sups||[]).forEach(sp=>{const ls=(S.supl||[]).filter(z=>z.sup==sp.id&&z.s!='Cancelled').sort((a,b)=>a.d<b.d?-1:1),pl=sp.plog||[];let init=sum(ls,z=>(z.s=='Paid'?(+z.q||0)*(+z.p||0):Math.min(+z.paid||0,(+z.q||0)*(+z.p||0))))-sum(pl,p=>+p.amt||0);
+ls.forEach(z=>{if(init<=0.005)return;const t=(+z.q||0)*(+z.p||0),g=z.s=='Paid'?t:Math.min(+z.paid||0,t),a=Math.min(g,init);if(a>0.005){init-=a;outs.push({d:z.d,amt:a,k:'Supplier payment',lab:sp.name+' \u00B7 '+z.i,sub:z.pay||'',e:'supl:'+z.id})}});
+pl.forEach(p=>{if(+p.amt>0)outs.push({d:p.d,amt:+p.amt,k:'Supplier payment',lab:sp.name,sub:p.pay||'',e:'sup:'+sp.id})})});
+return{sales,ins,outs}}
+function agg(L,a,b){const f=x=>x.d>=a&&x.d<=b,s=L.sales.filter(f),i=L.ins.filter(f),o=L.outs.filter(f);return{s:sum(s,x=>x.amt),i:sum(i,x=>x.amt),o:sum(o,x=>x.amt),n:s.length}}
+const cmp=n=>n>=100000?Math.round(n/1000)+'k':n>=1000?(n/1000).toFixed(1)+'k':String(Math.round(n));
+const pad=n=>String(n).padStart(2,'0'),lastD=(y,m)=>new Date(y,m,0).getDate(),mS=(y,m)=>y+'-'+pad(m)+'-01',mE=(y,m)=>y+'-'+pad(m)+'-'+pad(lastD(y,m));
+const QM=q=>[q*3-2,q*3-1,q*3],net=a=>a.i-a.o,col=n=>n<0?'#b3261e':'#1b7a4b';
+const sumBox=(a,lab)=>'<div class="qc2"><div class="sub">'+lab+'</div><div class="sub">Sales <b>'+fm(a.s)+'</b> \u00B7 '+a.n+' order'+(a.n==1?'':'s')+'</div><div class="sub">Money in <b style="color:#1b7a4b">'+fm(a.i)+'</b></div><div class="sub">Money out <b style="color:#b3261e">'+fm(a.o)+'</b></div><div class="sub">Net cash <b style="color:'+col(net(a))+'">'+fm(net(a))+'</b></div></div>';
+function crumbs(){const a=[['Year '+CAL.y,'cal:y:'+CAL.y]];if(CAL.q)a.push(['Q'+CAL.q,'cal:q:'+CAL.y+':'+CAL.q]);if(CAL.m)a.push([MN[+CAL.m.slice(5)-1],'cal:m:'+CAL.m]);if(CAL.w)a.push(['Week of '+dfmt(CAL.w),'cal:w:'+CAL.w+':'+CAL.m]);if(CAL.d)a.push([dfmt(CAL.d),'cal:d:'+CAL.d]);return'<div class="tools" style="margin:6px 0">'+a.map((x,i)=>'<button class="btn '+(i==a.length-1?'':'alt')+' sm" data-a="'+x[1]+'">'+x[0]+'</button>').join('<span class="sub">\u203A</span>')+'</div>'}
+function vYear(L){const y=CAL.y,cq=Math.ceil(+T.slice(5,7)/3),qs=[1,2,3,4].map(q=>({q,a:agg(L,mS(y,q*3-2),mE(y,q*3))})),tot=agg(L,y+'-01-01',y+'-12-31'),mx=Math.max(1,...qs.map(x=>x.a.s));
+return'<div class="tools"><button class="btn alt sm" data-a="cal:yr:-1">\u2039 '+(y-1)+'</button><b>'+y+'</b><button class="btn alt sm" data-a="cal:yr:1">'+(y+1)+' \u203A</button></div>'+sumBox(tot,'Whole year '+y)+
+'<div class="qgrid">'+qs.map((x,i)=>{const p=i?qs[i-1].a.s:0,ch=p>0?Math.round((x.a.s-p)/p*100):null,cur=y==+T.slice(0,4)&&x.q==cq;return'<div class="qc" data-a="cal:q:'+y+':'+x.q+'"'+(cur?' style="outline:2px solid #D6A348"':'')+'><b>Q'+x.q+'</b> <span class="sub">'+MN[x.q*3-3]+' to '+MN[x.q*3-1]+(cur?' \u00B7 now':'')+'</span><div style="font-size:20px;font-weight:700">'+fm(x.a.s)+'</div><div class="sub">sales, '+x.a.n+' order'+(x.a.n==1?'':'s')+'</div><div class="bar" style="margin:6px 0"><i style="width:'+Math.round(x.a.s/mx*100)+'%"></i></div><div class="sub">In <b style="color:#1b7a4b">'+fm(x.a.i)+'</b> \u00B7 Out <b style="color:#b3261e">'+fm(x.a.o)+'</b></div><div class="sub">Net <b style="color:'+col(net(x.a))+'">'+fm(net(x.a))+'</b>'+(ch===null?'':' \u00B7 '+(ch>=0?'+':'')+ch+'% on Q'+(x.q-1))+'</div></div>'}).join('')+'</div>'}
+function vQuarter(L){const y=CAL.y,q=CAL.q,a=agg(L,mS(y,q*3-2),mE(y,q*3));return sumBox(a,'Q'+q+' '+y)+tbl(['Month','~Sales','~Money in','~Money out','~Net cash',''],QM(q).map(m=>{const x=agg(L,mS(y,m),mE(y,m));return['class="row" data-a="cal:m:'+y+'-'+pad(m)+'"',[MN[m-1]+' '+y,fm(x.s),'<span style="color:#1b7a4b">'+fm(x.i)+'</span>','<span style="color:#b3261e">'+fm(x.o)+'</span>','<b style="color:'+col(net(x))+'">'+fm(net(x))+'</b>','<span class="sub">Open \u203A</span>']]}))}
+function weeksOf(m){const y=+m.slice(0,4),mo=+m.slice(5),f=mS(y,mo),l=mE(y,mo),ws=[];for(let w=mon(f);w<=l;w=addD(w,7))ws.push(w);return{ws,f,l}}
+function vMonth(L){const m=CAL.m,y=+m.slice(0,4),mo=+m.slice(5),{ws,f,l}=weeksOf(m),a=agg(L,f,l),by={};['sales','ins','outs'].forEach(k=>L[k].forEach(x=>{if(x.d>=f&&x.d<=l){const o=by[x.d]=by[x.d]||{s:0,i:0,o:0};o[k=='sales'?'s':k=='ins'?'i':'o']+=x.amt}}));
+const head=['Mon','Tue','Wed','Thu','Fri','Sat','Sun','Week'].map(h=>'<div class="sub" style="text-align:center">'+h+'</div>').join('');
+const cells=ws.map(w=>{let ws_={s:0,i:0,o:0},h='';for(let k=0;k<7;k++){const d=addD(w,k);if(d<f||d>l){h+='<div class="cd off"></div>';continue}const o=by[d]||{s:0,i:0,o:0};ws_.s+=o.s;ws_.i+=o.i;ws_.o+=o.o;h+='<div class="cd'+(d==T?' today':'')+'" data-a="cal:d:'+d+'"><b>'+(+d.slice(8))+'</b>'+(o.s?'<span>'+cmp(o.s)+'</span>':'')+(o.i?'<span class="in">+'+cmp(o.i)+'</span>':'')+(o.o?'<span class="out">\u2212'+cmp(o.o)+'</span>':'')+'</div>'}
+return h+'<div class="cd wk" data-a="cal:w:'+w+':'+m+'"><b>Week</b>'+(ws_.s?'<span>'+cmp(ws_.s)+'</span>':'')+(ws_.i?'<span class="in">+'+cmp(ws_.i)+'</span>':'')+(ws_.o?'<span class="out">\u2212'+cmp(ws_.o)+'</span>':'')+'</div>'}).join('');
+return sumBox(a,MN[mo-1]+' '+y)+'<p class="sub">Each day shows sales, <span style="color:#1b7a4b">money in</span> and <span style="color:#b3261e">money out</span>. Tap a day or a week for the breakdown.</p><div class="cal7">'+head+cells+'</div>'}
+function vWeek(L){const m=CAL.m,y=+m.slice(0,4),mo=+m.slice(5),f=mS(y,mo),l=mE(y,mo),days=[];for(let k=0;k<7;k++){const d=addD(CAL.w,k);if(d>=f&&d<=l)days.push(d)}const a=agg(L,days[0],days[days.length-1]);
+return sumBox(a,'Week of '+dfmt(CAL.w)+' in '+MN[mo-1])+tbl(['Day','~Sales','~Money in','~Money out','~Net cash',''],days.map(d=>{const x=agg(L,d,d);return['class="row" data-a="cal:d:'+d+'"',[DOW[dt(d).getUTCDay()]+' '+dfmt(d),fm(x.s),'<span style="color:#1b7a4b">'+fm(x.i)+'</span>','<span style="color:#b3261e">'+fm(x.o)+'</span>','<b style="color:'+col(net(x))+'">'+fm(net(x))+'</b>','<span class="sub">Open \u203A</span>']]}))}
+function grp(list){const g={};list.forEach(x=>{(g[x.k]=g[x.k]||{t:0,l:[]}).t+=x.amt;g[x.k].l.push(x)});return Object.entries(g).sort((a,b)=>b[1].t-a[1].t)}
+function blk(title,list,colr){if(!list.length)return'<h3 style="margin:14px 0 4px">'+title+'</h3><p class="sub">Nothing recorded.</p>';return'<h3 style="margin:14px 0 4px">'+title+' <span style="color:'+colr+'">'+fm(sum(list,x=>x.amt))+'</span></h3>'+grp(list).map(([k,v])=>'<div class="msg" style="margin:6px 0"><b>'+esc(k)+'</b> <span style="float:right;font-weight:700;color:'+colr+'">'+fm(v.t)+'</span><div style="clear:both"></div>'+v.l.map(x=>'<div class="sub" style="display:flex;justify-content:space-between;gap:10px;padding:3px 0;border-top:1px solid var(--line)"><span>'+(x.e?'<button class="lk" data-e="'+esc(x.e)+'">'+esc(x.lab)+'</button>':esc(x.lab))+(x.sub?' \u00B7 '+esc(x.sub):'')+'</span><b>'+fm(x.amt)+'</b></div>').join('')+'</div>').join('')}
+function vDay(L){const d=CAL.d,f=x=>x.d==d,a=agg(L,d,d);return sumBox(a,DOW[dt(d).getUTCDay()]+' '+dfmt(d)+' '+d.slice(0,4))+blk('Sales booked',L.sales.filter(f),'#0D0D0D')+blk('Money in',L.ins.filter(f),'#1b7a4b')+blk('Money out',L.outs.filter(f),'#b3261e')}
+function calHtml(){const L=ledger();let b;if(CAL.lv=='d')b=vDay(L);else if(CAL.lv=='w')b=vWeek(L);else if(CAL.lv=='m')b=vMonth(L);else if(CAL.lv=='q')b=vQuarter(L);else b=vYear(L);
+return'<div class="ph"><div><h2>Quarters, months, weeks and days</h2><p class="sub help">Start with the four quarters. Tap one to see its months, then a month to see every day and week, then a day to see exactly what came in and went out. Money in is cash received, money out is expenses and supplier payments.</p></div></div>'+crumbs()+b}
+const calUpd=()=>{const el=$('#calx');if(el)el.innerHTML=calHtml()};
+function calGo(v){const[k,...r]=v.split(':');if(k=='yr'){CAL.y+=+r[0];CAL.lv='y';CAL.q=CAL.m=CAL.w=CAL.d=null}
+else if(k=='y'){CAL.y=+r[0];CAL.lv='y';CAL.q=CAL.m=CAL.w=CAL.d=null}
+else if(k=='q'){CAL.y=+r[0];CAL.q=+r[1];CAL.lv='q';CAL.m=CAL.w=CAL.d=null}
+else if(k=='m'){CAL.m=r[0];CAL.y=+r[0].slice(0,4);CAL.q=Math.ceil(+r[0].slice(5)/3);CAL.lv='m';CAL.w=CAL.d=null}
+else if(k=='w'){CAL.w=r[0];CAL.m=r[1];CAL.y=+r[1].slice(0,4);CAL.q=Math.ceil(+r[1].slice(5)/3);CAL.lv='w';CAL.d=null}
+else if(k=='d'){CAL.d=r[0];CAL.y=+r[0].slice(0,4);CAL.m=r[0].slice(0,7);CAL.q=Math.ceil(+r[0].slice(5,7)/3);CAL.w=mon(r[0]);CAL.lv='d'}
+calUpd()}
+const st=document.createElement('style');st.textContent='.qgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-top:10px}.qc{border:1px solid var(--line);border-radius:12px;padding:12px;cursor:pointer;background:var(--card)}.qc2{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0}.cal7{display:grid;grid-template-columns:repeat(7,minmax(0,1fr)) minmax(0,1.15fr);gap:4px}.cd{border:1px solid var(--line);border-radius:8px;padding:4px;min-height:62px;font-size:11px;cursor:pointer;background:var(--card);overflow:hidden}.cd b{display:block;font-size:12px}.cd span{display:block;line-height:1.25}.cd .in{color:#1b7a4b}.cd .out{color:#b3261e}.cd.off{opacity:.25;cursor:default}.cd.today{outline:2px solid #D6A348}.cd.wk{background:transparent;border-style:dashed}';document.head.appendChild(st);
+const _vr25=V.revenue;V.revenue=()=>'<section class="panel" id="calx">'+calHtml()+'</section>'+lowPanel()+_vr25();
+
+const _a25=act;act=function(a){const[k,...r]=String(a).split(':'),v=r.join(':');
+if(k=='cal'){calGo(v);return}
+if(k=='rcshare'){if(navigator.share)navigator.share({title:'Mo Tribe receipt',text:RCX}).catch(()=>{});else rcCopy(document.querySelector('[data-a="rcshare"]'));return}
+if(k=='rccopy'){rcCopy(document.querySelector('[data-a="rccopy"]'));return}
+return _a25.apply(this,arguments)};
+window.__cal={ledger,agg};
 })();
 </script></body></html>
