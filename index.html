@@ -1599,9 +1599,14 @@ const _vr25=V.revenue;V.revenue=()=>'<section class="panel" id="calx">'+calHtml(
 
 const _a25=act;act=function(a){const[k,...r]=String(a).split(':'),v=r.join(':');
 if(k=='cal'){calGo(v);return}
+if(k=='rcpt'){showRcpt(v);setTimeout(()=>{const m=$('#modal');if(m.hidden||!m.querySelector('pre'))modal('<h2>No receipt available</h2><p>That record could not be found, so there is nothing to make a receipt from. Close this and try again.</p><div class="tools"><button class="btn" data-a="close">Done</button></div>')},60);return}
 if(k=='rcshare'){if(navigator.share)navigator.share({title:'Mo Tribe receipt',text:RCX}).catch(()=>{});else rcCopy(document.querySelector('[data-a="rcshare"]'));return}
 if(k=='rccopy'){rcCopy(document.querySelector('[data-a="rccopy"]'));return}
 return _a25.apply(this,arguments)};
+
+/* a Receipt button on every row of the Orders list */
+function addRcCol(){if(cur!='orders')return;const rows=[...document.querySelectorAll('#app tr[data-e^="order:"]')];if(!rows.length)return;const tb=rows[0].closest('table');if(!tb||tb.dataset.rcc)return;tb.dataset.rcc=1;const hr=tb.querySelector('tr');if(hr&&hr.querySelector('th')){const th=document.createElement('th');th.textContent='Receipt';hr.appendChild(th)}rows.forEach(r=>{const id=r.getAttribute('data-e').slice(6),td=document.createElement('td');td.innerHTML='<button class="btn alt sm" data-a="rcpt:'+esc(id)+'">Receipt</button>';r.appendChild(td)})}
+const _rn25=render;render=function(){const o=_rn25.apply(this,arguments);try{addRcCol()}catch(e){}return o};
 window.__cal={ledger,agg};
 })();
 </script></body></html>
