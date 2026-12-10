@@ -697,7 +697,7 @@ AL.customers.lane=['lane','region','market'];Object.assign(AL.customers,{email:[
 const _vd=V.debtors;V.debtors=()=>{const o=S.customers.filter(c=>+c.owed0).sort((a,b)=>b.owed0-a.owed0),ow=o.filter(c=>c.owed0>0);return _vd()+`<section class="panel"><div class="ph"><div><h2>Opening balances from the old invoice system</h2><p class="sub">${ow.length} customers owe ${fm(sum(ow,c=>c.owed0))}. Negative amounts are credit held for the customer. Clear a balance by editing the customer.</p></div></div>${o.length?tbl(['Customer','Phone','~Balance','Notes'],o.map(c=>['',[cn(c.id),esc(c.phone||''),(c.owed0<0?'<span class="chip g">credit</span> ':'')+fm(Math.abs(c.owed0)),esc(String(c.notes||'').slice(0,80))]])):'<p class="sub">No opening balances loaded.</p>'}</section>`};
 
 /* ===== v10: Excel and Sheets import, debtors import, one version ===== */
-const APP_VERSION='v30 \u00B7 10 Dec 2026';
+const APP_VERSION='v31 \u00B7 10 Dec 2026, multi-item sales';
 Object.assign(AL.customers,{name:AL.customers.name.concat(['clientname','businessname','company']),phone:AL.customers.phone.concat(['contactnumber','contactno','phonenumber','telephone']),city:AL.customers.city.concat(['address']),notes:AL.customers.notes.concat(['phonenote','alsolistedas']),bal:AL.customers.bal.concat(['balanceowed','amountowed'])});
 AL.debtors={name:['clientname','name','customer','client','businessname'],phone:['contactnumber','phone','mobile','tel','number'],addr:['address','location'],inv:['unpaidinvoices','invoices','unpaid'],email:['email','emailaddress','mail'],bal:['balanceowed','balance','owed','amountowed','amount']};
 TPL.debtors=['client name,contact number,address,unpaid invoices,balance owed','World Local Art,0536473138,Accra,1,39480'];
