@@ -1261,7 +1261,7 @@ const rcData=(kind,o)=>{
 if(kind=='supply'){const sp=supBy(o.sup),x=sCalc(o);return{kind,id:o.id,d:o.d,name:sp.name||'',phone:sp.phone||'',prod:o.i,unit:+o.p||0,qty:+o.q||0,amt:x.t,bal:x.bal,st:x.c?'canc':(o.s=='Paid'||(x.bal<=0&&x.t>0))?'paid':'credit',method:o.pay||'',adr:''}}
 const c=S.customers.find(z=>z.id==o.c)||{},t=(+o.q||0)*(+o.p||0),cn=o.s=='Cancelled',p=o.s=='Paid'?t:Math.min(+o.paid||0,t),b=cn?0:Math.max(0,t-p);
 return{kind:'sale',id:o.id,d:o.d,name:c.name||'Walk-in',phone:c.phone||'',prod:o.i,unit:+o.p||0,disc:+o.disc||0,up:+o.up||0,qty:+o.q||0,amt:t,bal:b,st:cn?'canc':(o.s=='Paid'||(b<=0&&t>0))?'paid':'credit',method:o.pay||'',adr:o.ad||''}};
-const recFor=id=>{if(String(id).startsWith('dep~')){const[,pid,ix]=String(id).split('~'),x=(S.pre||[]).find(z=>z.id==pid),dp=x&&(x.deps||[])[+ix];if(!dp)return null;const c=S.customers.find(z=>z.id==x.c)||{},tot=(+x.q||0)*(+x.p||0);return{kind:'deposit',id:pid,d:dp.d,name:c.name||'Walk-in',phone:c.phone||'',prod:x.i,unit:+x.p||0,qty:+x.q||0,amt:+dp.amt||0,bal:Math.max(0,tot-(+x.dep||0)),st:'deposit',method:dp.pay||'',adr:''}}const o=S.orders.find(x=>x.id==id);if(o)return rcData('sale',o);const s=SUPL().find(x=>x.id==id);return s?rcData('supply',s):null};
+const recFor=id=>{if(String(id).startsWith('dep~')){const[,pid,ix]=String(id).split('~'),x=(S.pre||[]).find(z=>z.id==pid),dp=x&&(x.deps||[])[+ix];if(!dp)return null;const c=S.customers.find(z=>z.id==x.c)||{},tot=(+x.q||0)*(+x.p||0);return{kind:'deposit',id:pid,d:dp.d,name:c.name||'Walk-in',phone:c.phone||'',prod:x.i,unit:+x.p||0,qty:+x.q||0,amt:+dp.amt||0,bal:Math.max(0,tot-(+x.dep||0)),st:'deposit',method:dp.pay||'',adr:''}}const o=S.orders.find(x=>x.id==id);if(o)return o.g?grpRc(o):rcData('sale',o);const s=SUPL().find(x=>x.id==id);return s?rcData('supply',s):null};
 function rcLines(d){const R=RCS(),on=R.on,L=k=>(R.lb[k]||'').trim()||RC0.lb[k],h=[],rows=[],T_=k=>(R[k]||'').trim();
 if(on.shop&&T_('shop'))h.push(['t',T_('shop')]);if(on.tag&&T_('tag'))h.push(['c',T_('tag')]);if(on.addr&&T_('addr'))h.push(['c',T_('addr')]);if(on.phone&&T_('phone'))h.push(['c',T_('phone')]);
 if(on.no)rows.push([L('no'),String(d.id).toUpperCase()]);
@@ -2083,5 +2083,32 @@ document.addEventListener('input',e=>{const t=e.target;if(t&&t.id=='smq'){SF.q=t
 document.addEventListener('scroll',e=>{const t=e.target;if(!t||t.id!='smlist')return;if(t.scrollTop+t.clientHeight>=t.scrollHeight-160){F.smn=(F.smn||40)+40;const k=t.scrollTop;t.innerHTML=smLogList();t.scrollTop=k}},true);
 window.__v30={smForm,ocHtml,smHtml,smMonthData,CAL};
 })();
+
+/* ---------- multi-item sales: several items in one sale ---------- */
+function grpRc(o){const l=S.orders.filter(x=>x.g==o.g).sort((a,b)=>a.id==o.g?-1:b.id==o.g?1:0);const d=rcData('sale',l[0]);if(l.length<2)return d;
+d.items=l.map(x=>({i:x.i,q:+x.q||0,t:A.tot(x)}));d.qty=d.items.reduce((s,i)=>s+i.q,0);d.amt=d.items.reduce((s,i)=>s+i.t,0);d.prod=l.map(x=>x.i).join(', ');
+if(l.some(x=>x.s=='Pending')){d.st='credit';d.bal=l.reduce((s,x)=>s+owed(x),0)}return d}
+{const _rl=rcLines;rcLines=function(d){const x=_rl(d);if(!d||!d.items||d.items.length<2)return x;const R=RCS(),L=k=>(R.lb[k]||'').trim()||RC0.lb[k],dr=[L('prod'),L('unit'),L('qty'),'Discount'];
+let at=x.rows.findIndex(r=>dr.includes(r[0]));x.rows=x.rows.filter(r=>!dr.includes(r[0]));if(at<0)at=x.rows.length;
+x.rows.splice(at,0,...d.items.map(i=>[i.q+' x '+i.i,rm(i.t)]),...(R.on.qty?[[L('qty'),String(d.qty)]]:[]));return x}}
+{const _e=edit;edit=function(kind,id,isNew,pre){const r=_e.apply(this,arguments);if(kind!='order'||!isNew||!FORM)return r;const f=document.querySelector('#modal form');if(!f||f.querySelector('.mi-box'))return r;
+const an=f.querySelector('[name=disc]')||f.querySelector('[name=q]');if(!an)return r;const host=an.closest('label')||an;
+const box=document.createElement('div');box.className='mi-box';box.style.cssText='grid-column:1/-1;margin:8px 0;padding:10px;border:1px dashed currentColor;border-radius:10px';
+box.innerHTML='<b>More items in this sale</b><p class="sub" style="margin:4px 0 8px">The item above is the first one. Add every extra item the customer bought. They share the customer, date and payment, come off stock, and print on one receipt.</p><div class="mi-rows"></div><button type="button" class="btn alt mi-add">+ Add another item</button>';
+host.after(box);
+const opts='<option value="">Choose an item</option>'+S.stock.map(s=>'<option value="'+esc(s.n)+'">'+esc(s.n)+' ('+(+s.q||0)+' in stock)</option>').join('');
+box.querySelector('.mi-add').onclick=()=>{const w=document.createElement('div');w.className='mi-row';w.style.cssText='display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;align-items:center';
+w.innerHTML='<select data-mi="i" style="flex:2 1 160px">'+opts+'</select><input data-mi="q" type="number" min="1" value="1" placeholder="Qty" style="flex:0 1 70px"><input data-mi="p" type="number" placeholder="Unit price \u20B5" style="flex:1 1 90px"><input data-mi="disc" type="number" placeholder="Disc %" style="flex:0 1 80px"><button type="button" class="btn alt" data-mi="x">Remove</button>';
+w.querySelector('[data-mi=i]').onchange=e=>{const s=S.stock.find(z=>z.n==e.target.value);if(s)w.querySelector('[data-mi=p]').value=s.price};
+w.querySelector('[data-mi=x]').onclick=()=>w.remove();box.querySelector('.mi-rows').appendChild(w)};
+const read=()=>[...box.querySelectorAll('.mi-row')].map(w=>{const g=k=>w.querySelector('[data-mi='+k+']').value;return{i:g('i'),q:+g('q')||0,p:+g('p')||0,disc:+g('disc')||0}});
+const ck=FORM.check,ok=FORM.ok;
+FORM.check=x=>{const m=ck?ck(x):'';if(m)return m;for(const it of read()){if(!it.i)return'Choose the item on each extra row, or remove the empty row.';if(it.q<1)return'Each extra item needs a quantity of 1 or more.';if(it.disc<0||it.disc>100)return'Discounts must be between 0 and 100%.';
+const s=S.stock.find(z=>z.n==it.i);if(s&&s.price>0&&!it.disc&&it.p&&it.p<s.price)return it.i+': \u20B5'+it.p+' is below the selling price of \u20B5'+s.price+'. Use the Disc % box to sell lower.'}return''};
+FORM.ok=x=>{const ex=read(),dec=x.dec,vid=FORM.v.id,res=ok(x);if(!ex.length)return res;const m=S.orders.find(o=>o.id==vid);if(!m)return res;m.g=m.id;const all=[m];
+ex.forEach(it=>{const s=S.stock.find(z=>z.n==it.i),base=it.p||(s?s.price:0);let nv=nid('o');while(S.orders.some(o=>o.id==nv))nv+='x';
+const o={...m,id:nv,i:it.i,q:it.q,p:it.disc>0?rnd2(base*(1-it.disc/100)):base,up:it.disc>0?base:0,disc:it.disc>0?it.disc:0,paid:0,g:m.id};S.orders.push(o);all.push(o);
+if(dec=='y'&&s){s.q=Math.max(0,s.q-it.q);S.log.push({d:o.d,i:o.i,q:-it.q,why:'Sold'})}});
+if(m.s!='Paid'&&+m.paid>0){let rem=+m.paid;all.forEach(o=>{const a=Math.min(rem,A.tot(o));o.paid=a;rem-=a});if(rem>0)m.paid+=rem}return res};return r}}
 
 </script></body></html>
