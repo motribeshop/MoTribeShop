@@ -1277,6 +1277,15 @@ if((on.bal&&d.st=='credit')||d.kind=='deposit')rows.push([L('bal'),rm(d.bal),1])
 if(on.dadr&&d.adr)rows.push([L('dadr'),d.adr]);
 return{h,rows,foot:on.foot?T_('foot'):'',follow:on.follow?T_('follow'):'',logo:!!on.logo}}
 const SEP='--------------------';
+/* multi-item sales: one receipt */
+function grpRc(o){const l=S.orders.filter(x=>x.g==o.g).sort((a,b)=>a.id==o.g?-1:b.id==o.g?1:0);const d=rcData('sale',l[0]);if(l.length<2)return d;
+d.items=l.map(x=>({i:x.i,q:+x.q||0,t:A.tot(x)}));d.qty=d.items.reduce((s,i)=>s+i.q,0);d.amt=d.items.reduce((s,i)=>s+i.t,0);d.prod=l.map(x=>x.i).join(', ');
+if(l.some(x=>x.s=='Pending')){d.st='credit';d.bal=l.reduce((s,x)=>s+owed(x),0)}return d}
+{const _rl=rcLines;rcLines=function(d){const x=_rl(d);if(!d||!d.items||d.items.length<2)return x;const R=RCS(),L=k=>(R.lb[k]||'').trim()||RC0.lb[k],dr=[L('prod'),L('unit'),L('qty'),'Discount'];
+let at=x.rows.findIndex(r=>dr.includes(r[0]));x.rows=x.rows.filter(r=>!dr.includes(r[0]));if(at<0)at=x.rows.length;
+x.rows.splice(at,0,...d.items.map(i=>[i.q+' x '+i.i,rm(i.t)]),...(R.on.qty?[[L('qty'),String(d.qty)]]:[]));return x}}
+window.grpRc=grpRc;
+
 const rcText=(d,prev)=>{const x=rcLines(d),o=[...x.h.filter(a=>!(prev&&x.logo&&a[0]=='t')).map(a=>a[1])];if(x.h.length&&x.rows.length)o.push(SEP);x.rows.forEach(r=>o.push(r[0]+': '+r[1]));if(x.foot||x.follow)o.push(SEP);if(x.foot)o.push(x.foot);if(x.follow)o.push(x.follow);return o.join('\n')};
 const rcHtml=d=>{const R=RCS(),x=rcLines(d),a5=R.w=='148',w=a5?'138mm':(+R.w-8)+'mm',fs=a5?'15px':R.w=='58'?'11px':'12px';
 return'<!doctype html><meta charset="utf-8"><title>Receipt</title><style>@page{size:'+(a5?'A5':R.w+'mm auto')+';margin:3mm}body{font:'+fs+' Arial,sans-serif;width:'+w+';margin:0 auto;color:#000}h1{font:700 1.7em Georgia,serif;text-align:center;margin:0 0 4px}img.lg{display:block;margin:0 auto 6px;width:'+(a5?'60mm':R.w=='58'?'34mm':'46mm')+'}.c{text-align:center;margin:2px 0}.r{display:flex;justify-content:space-between;gap:8px;margin:4px 0}.r span:last-child{text-align:right;word-break:break-word}hr{border:0;border-top:1px dashed #000;margin:8px 0}.b{font-weight:700}</style>'
@@ -2084,13 +2093,7 @@ document.addEventListener('scroll',e=>{const t=e.target;if(!t||t.id!='smlist')re
 window.__v30={smForm,ocHtml,smHtml,smMonthData,CAL};
 })();
 
-/* ---------- multi-item sales: several items in one sale ---------- */
-function grpRc(o){const l=S.orders.filter(x=>x.g==o.g).sort((a,b)=>a.id==o.g?-1:b.id==o.g?1:0);const d=rcData('sale',l[0]);if(l.length<2)return d;
-d.items=l.map(x=>({i:x.i,q:+x.q||0,t:A.tot(x)}));d.qty=d.items.reduce((s,i)=>s+i.q,0);d.amt=d.items.reduce((s,i)=>s+i.t,0);d.prod=l.map(x=>x.i).join(', ');
-if(l.some(x=>x.s=='Pending')){d.st='credit';d.bal=l.reduce((s,x)=>s+owed(x),0)}return d}
-{const _rl=rcLines;rcLines=function(d){const x=_rl(d);if(!d||!d.items||d.items.length<2)return x;const R=RCS(),L=k=>(R.lb[k]||'').trim()||RC0.lb[k],dr=[L('prod'),L('unit'),L('qty'),'Discount'];
-let at=x.rows.findIndex(r=>dr.includes(r[0]));x.rows=x.rows.filter(r=>!dr.includes(r[0]));if(at<0)at=x.rows.length;
-x.rows.splice(at,0,...d.items.map(i=>[i.q+' x '+i.i,rm(i.t)]),...(R.on.qty?[[L('qty'),String(d.qty)]]:[]));return x}}
+/* ---------- multi-item sales (form) ---------- */
 {const _e=edit;edit=function(kind,id,isNew,pre){const r=_e.apply(this,arguments);if(kind!='order'||!isNew||!FORM)return r;const f=document.querySelector('#modal form');if(!f||f.querySelector('.mi-box'))return r;
 const an=f.querySelector('[name=disc]')||f.querySelector('[name=q]');if(!an)return r;const host=an.closest('label')||an;
 const box=document.createElement('div');box.className='mi-box';box.style.cssText='grid-column:1/-1;margin:8px 0;padding:10px;border:1px dashed currentColor;border-radius:10px';
