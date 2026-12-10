@@ -697,7 +697,7 @@ AL.customers.lane=['lane','region','market'];Object.assign(AL.customers,{email:[
 const _vd=V.debtors;V.debtors=()=>{const o=S.customers.filter(c=>+c.owed0).sort((a,b)=>b.owed0-a.owed0),ow=o.filter(c=>c.owed0>0);return _vd()+`<section class="panel"><div class="ph"><div><h2>Opening balances from the old invoice system</h2><p class="sub">${ow.length} customers owe ${fm(sum(ow,c=>c.owed0))}. Negative amounts are credit held for the customer. Clear a balance by editing the customer.</p></div></div>${o.length?tbl(['Customer','Phone','~Balance','Notes'],o.map(c=>['',[cn(c.id),esc(c.phone||''),(c.owed0<0?'<span class="chip g">credit</span> ':'')+fm(Math.abs(c.owed0)),esc(String(c.notes||'').slice(0,80))]])):'<p class="sub">No opening balances loaded.</p>'}</section>`};
 
 /* ===== v10: Excel and Sheets import, debtors import, one version ===== */
-const APP_VERSION='v29 \u00B7 10 Dec 2026';
+const APP_VERSION='v30 \u00B7 10 Dec 2026';
 Object.assign(AL.customers,{name:AL.customers.name.concat(['clientname','businessname','company']),phone:AL.customers.phone.concat(['contactnumber','contactno','phonenumber','telephone']),city:AL.customers.city.concat(['address']),notes:AL.customers.notes.concat(['phonenote','alsolistedas']),bal:AL.customers.bal.concat(['balanceowed','amountowed'])});
 AL.debtors={name:['clientname','name','customer','client','businessname'],phone:['contactnumber','phone','mobile','tel','number'],addr:['address','location'],inv:['unpaidinvoices','invoices','unpaid'],email:['email','emailaddress','mail'],bal:['balanceowed','balance','owed','amountowed','amount']};
 TPL.debtors=['client name,contact number,address,unpaid invoices,balance owed','World Local Art,0536473138,Accra,1,39480'];
@@ -1945,6 +1945,143 @@ function walkSync(f){const cs=f.querySelector('select[name=c]');if(!cs||!f.query
   (f._pk=f._pk||[]).unshift(prep)}
  p.hidden=false;try{p.scrollIntoView({block:'nearest'})}catch(e){}}
 document.addEventListener('change',e=>{const t=e.target;if(!t||(t.name!='c'&&t.name!='th'))return;const f=t.closest&&t.closest('#modal form');if(f)walkSync(f)});
+})();
+
+/* ===== v30: communication calendar, month and year insights (Outreach) and the social media activity log with insights ===== */
+(function(){
+const MNL=['January','February','March','April','May','June','July','August','September','October','November','December'],MS=MNL.map(x=>x.slice(0,3));
+const signed=()=>window.MT_ROLE=='admin'||window.MT_ROLE=='front';
+const pad=n=>String(n).padStart(2,'0'),TY=+T.slice(0,4),TM=T.slice(0,7);
+const dimOf=ym=>{const[Y,M]=ym.split('-').map(Number);return new Date(Date.UTC(Y,M,0)).getUTCDate()};
+const dowOf=ym=>{const[Y,M]=ym.split('-').map(Number);return(new Date(Date.UTC(Y,M-1,1)).getUTCDay()+6)%7};
+const shiftM=(ym,n)=>{let[Y,M]=ym.split('-').map(Number);M+=n;while(M<1){M+=12;Y--}while(M>12){M-=12;Y++}return Y+'-'+pad(M)};
+const mLab=ym=>MNL[+ym.slice(5)-1]+' '+ym.slice(0,4);
+const done='<div class="tools" style="margin-top:14px"><button class="btn" data-a="close">Done</button></div>';
+const sty=document.createElement('style');
+sty.textContent='.calh{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 10px}.calh select{width:auto;min-width:0}.calg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.calw{font-size:12px;color:var(--mute);text-align:center;padding:2px 0;font-weight:600}.calc{position:relative;min-height:62px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:4px 5px;text-align:left;cursor:pointer;font:inherit;color:inherit;display:flex;flex-direction:column;gap:2px;overflow:hidden}.calc .cd{font-size:12px;color:var(--mute)}.calc b{font-size:18px;line-height:1.1}.calc small{font-size:11px;color:var(--amber);font-weight:600}.calc.tdy{outline:2px solid var(--acc)}.calc.fut{opacity:.6}.calc.blank{visibility:hidden;border:0}@media(max-width:600px){.calc{min-height:50px;padding:3px}.calc b{font-size:15px}.calc small{font-size:10px}}#smlist{max-height:min(70vh,640px);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}.kt2{cursor:default}';
+document.head.appendChild(sty);
+/* ---------- calendar widget ---------- */
+const CAL={},PROV={};
+const getYM=id=>CAL[id]||(CAL[id]=TM);
+function calGrid(id,cnt,fu,actKey,minY){
+ const ym=getYM(id),dim=dimOf(ym),off=dowOf(ym),Y=+ym.slice(0,4);let mx=1;
+ for(let d=1;d<=dim;d++)mx=Math.max(mx,cnt[ym+'-'+pad(d)]||0);
+ const lo=Math.min(minY||TY,TY-1,Y),hi=Math.max(TY+1,Y),yrs=[];for(let y=lo;y<=hi;y++)yrs.push(y);
+ let g=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(x=>'<div class="calw">'+x+'</div>').join('');
+ for(let i=0;i<off;i++)g+='<div class="calc blank"></div>';
+ for(let d=1;d<=dim;d++){const ds=ym+'-'+pad(d),n=cnt[ds]||0,f=fu[ds]||0,pct=n?14+Math.round(n/mx*46):0;
+  g+='<button type="button" class="calc'+(ds==T?' tdy':'')+(ds>T?' fut':'')+'" data-a="'+actKey+':'+ds+'"'+(n?' style="background:color-mix(in srgb,var(--acc) '+pct+'%,var(--card))"':'')+'><span class="cd">'+d+'</span>'+(n?'<b>'+n+'</b>':'')+(f?'<small>\u21A9 '+f+' due</small>':'')+'</button>'}
+ return '<div class="calh"><button type="button" class="btn alt sm" data-a="cal:'+id+':prev" aria-label="Previous month">\u2039</button><select data-cal="'+id+':m" aria-label="Month">'+MNL.map((m,i)=>'<option value="'+pad(i+1)+'"'+(i+1==+ym.slice(5)?' selected':'')+'>'+m+'</option>').join('')+'</select><select data-cal="'+id+':y" aria-label="Year">'+yrs.map(y=>'<option value="'+y+'"'+(y==Y?' selected':'')+'>'+y+'</option>').join('')+'</select><button type="button" class="btn alt sm" data-a="cal:'+id+':next" aria-label="Next month">\u203A</button><button type="button" class="btn alt sm" data-a="cal:'+id+':today">Today</button></div><div class="calg">'+g+'</div><p class="sub" style="margin-top:6px">Darker days had more activity. Tap a day to see who. \u21A9 marks follow-ups due that day.</p>'}
+const kt=(a,b,c,act)=>'<'+(act?'button type="button"':'div')+' class="k'+(act?'':' kt2')+'"'+(act?' data-a="'+act+'"':'')+'><span>'+a+'</span><b>'+b+'</b>'+(c?'<small>'+c+'</small>':'')+(act?'<small style="color:var(--acc);font-weight:600">Tap to see who</small>':'')+'</'+(act?'button':'div')+'>';
+const dl=(a,b)=>{const d=a-b;return (d>=0?'+':'')+d};
+function calRefresh(id){const el=document.getElementById('calwrap-'+id);if(el&&PROV[id])el.innerHTML=PROV[id]()}
+/* ======================= OUTREACH ======================= */
+function ocPanel(){PROV.o=ocHtml;return '<section class="panel"><div id="calwrap-o">'+ocHtml()+'</div></section>'}
+function ocHtml(){
+ const o=ocv(),log=o.log,ym=getYM('o'),Y=ym.slice(0,4),cnt={},fu={};
+ log.forEach(x=>{cnt[x.d]=(cnt[x.d]||0)+1;if(x.next&&!log.some(y=>y.c==x.c&&y.d>x.d))fu[x.next]=(fu[x.next]||0)+1});
+ const minY=log.length?+log.map(x=>x.d).sort()[0].slice(0,4):TY;
+ const first={};log.forEach(x=>{if(!first[x.c]||x.d<first[x.c])first[x.c]=x.d});
+ const inM=m=>log.filter(x=>x.d.slice(0,7)==m),st=l=>({n:l.length,ppl:new Set(l.map(x=>x.c)).size,calls:l.filter(x=>x.ch=='Phone call').length,good:l.filter(x=>GOOD.includes(x.out)).length,att:oAttr(l)});
+ const ml=inM(ym),pm=inM(shiftM(ym,-1)),a=st(ml),b=st(pm),dim=dimOf(ym),elapsed=ym<TM?dim:ym==TM?+T.slice(8):0;
+ const byD={};ml.forEach(x=>byD[x.d]=(byD[x.d]||0)+1);const days=Object.keys(byD),best=days.sort((p,q)=>byD[q]-byD[p])[0],hit=days.filter(d=>byD[d]>=o.cfg.daily).length;
+ const newp=[...new Set(ml.map(x=>x.c))].filter(c=>first[c]&&first[c].slice(0,7)==ym).length;
+ const due=Object.keys(fu).filter(d=>d.slice(0,7)==ym).reduce((s,d)=>s+fu[d],0);
+ const grp=(f)=>{const m={};ml.forEach(x=>{const k=f(x),r=m[k]=m[k]||{n:0,g:0,p:new Set()};r.n++;r.p.add(x.c);if(GOOD.includes(x.out))r.g++});return Object.entries(m).sort((p,q)=>q[1].n-p[1].n)};
+ const gt=(h,l,mk)=>l.length?tbl(h,l.map(([k,r])=>['',[esc(mk(k)),r.n,r.p.size,r.g,Math.round(r.g/r.n*100)+'%']])):'<p class="sub">Nothing logged this month.</p>';
+ const yrows=[];for(let m=1;m<=12;m++){const k=Y+'-'+pad(m),s=st(inM(k));yrows.push(['class="row" data-a="calset:o:'+k+'"',[MNL[m-1]+(k==TM?' (now)':''),s.n,s.ppl,s.calls,s.good,s.n?Math.round(s.good/s.n*100)+'%':'',s.att.n]])}
+ const ys=log.filter(x=>x.d.slice(0,4)==Y),yst=st(ys);
+ return '<h2>Communication calendar</h2><p class="sub">Every contact you log lands on its day. Pick the month and year, tap a day to see who was contacted, and open their profile or conversation from there.</p>'+calGrid('o',cnt,fu,'ocd',minY)+
+ '<h3 style="font-size:16px;margin:16px 0 8px">'+mLab(ym)+'</h3><div class="strip">'+
+ kt('Contacts',a.n,dl(a.n,b.n)+' vs '+MS[+shiftM(ym,-1).slice(5)-1],'oml:'+ym+':all')+kt('People reached',a.ppl,newp+' new this month','oml:'+ym+':ppl')+kt('Good outcomes',a.good,a.n?Math.round(a.good/a.n*100)+'% of contacts':'','oml:'+ym+':good')+kt('Calls',a.calls,'phone calls','oml:'+ym+':call')+kt('Orders after contact',a.att.n,fm(a.att.v)+', within 7 days')+kt('Active days',days.length+' of '+elapsed,elapsed-days.length>0?(elapsed-days.length)+' days with no contact':'')+kt('Average per active day',days.length?(a.n/days.length).toFixed(1):'0','target '+o.cfg.daily+', hit on '+hit+' days')+kt('Best day',best?byD[best]:0,best?dfmt(best):'')+kt('Follow-ups due',due,'set for this month')+'</div>'+
+ '<div class="grid"><section class="panel"><h3 style="font-size:16px;margin:0 0 6px">By purpose</h3>'+gt(['Purpose','~Contacts','~People','~Good','~Rate'],grp(x=>x.type),k=>OTL[k]||k)+'</section><section class="panel"><h3 style="font-size:16px;margin:0 0 6px">By person</h3>'+gt(['Person','~Contacts','~People','~Good','~Rate'],grp(x=>x.who||'Not recorded'),k=>k)+'</section></div>'+
+ '<h3 style="font-size:16px;margin:16px 0 4px">Year '+Y+'</h3><p class="sub">'+yst.n+' contacts, '+yst.ppl+' people, '+yst.good+' good outcomes. Tap a month to open it above.</p>'+tbl(['Month','~Contacts','~People','~Calls','~Good','~Rate','~Orders after'],yrows)}
+function ocDay(d){const o=ocv(),l=o.log.filter(x=>x.d==d).sort((p,q)=>(q.tm||'').localeCompare(p.tm||'')),due=o.log.filter(x=>x.next==d&&!o.log.some(y=>y.c==x.c&&y.d>x.d)),good=l.filter(x=>GOOD.includes(x.out)).length;
+ modal('<h2>'+esc(dfmt(d))+', '+d.slice(0,4)+'</h2><p class="sub">'+l.length+' contacts, '+new Set(l.map(x=>x.c)).size+' people, '+good+' good outcomes. Tap a name for the profile, or a row for the conversation.</p>'+
+ (l.length?tbl(['Time','Customer','How','Purpose','Who','What was said','Outcome'],l.map(x=>['class="row" data-a="oconv:'+esc(x.c)+'"',[esc(x.tm||''),cnp(x.c),esc(x.ch),esc(OTL[x.type]||x.type),esc(x.who||''),x.said?esc(ocShort(x.said,80)):'<span class="sub">Not recorded</span>',ocOutBtn(x)]])):'<p class="sub">No contacts were logged on this day.</p>')+
+ (due.length?'<h3 style="font-size:16px;margin:14px 0 8px">Follow-ups due ('+due.length+')</h3>'+tbl(['Customer','Last said','Outcome',''],due.map(x=>['',[cnp(x.c),x.said?esc(ocShort(x.said,70)):'<span class="sub">Not recorded</span>',ocOutBtn(x),'<button class="btn alt sm" data-a="oconv:'+esc(x.c)+'">Chat</button>']])):'')+
+ '<div class="tools" style="margin-top:14px"><button class="btn" data-a="close">Done</button><button class="btn alt" data-a="olog:">Log a contact</button></div>',1)}
+function ocMonthList(ym,k){const o=ocv();let l=o.log.filter(x=>x.d.slice(0,7)==ym);
+ if(k=='ppl'){const m={};l.forEach(x=>{const r=m[x.c]=m[x.c]||{c:x.c,n:0,last:x,good:0};r.n++;if((x.d+(x.tm||''))>=(r.last.d+(r.last.tm||'')))r.last=x;if(GOOD.includes(x.out))r.good++});const r=Object.values(m).sort((p,q)=>q.n-p.n);
+  modal('<h2>People reached, '+mLab(ym)+'</h2><p class="sub">'+r.length+' people. Tap a name for the profile, or a row for the conversation.</p>'+(r.length?tbl(['Customer','~Contacts','~Good','Last contact','Last outcome'],r.map(x=>['class="row" data-a="oconv:'+esc(x.c)+'"',[cnp(x.c),x.n,x.good,esc(dfmt(x.last.d)),ocOutBtn(x.last)]])):'<p class="sub">Nobody yet.</p>')+done,1);return}
+ if(k=='good')l=l.filter(x=>GOOD.includes(x.out));if(k=='call')l=l.filter(x=>x.ch=='Phone call');
+ l.sort((p,q)=>(q.d+(q.tm||'')).localeCompare(p.d+(p.tm||'')));
+ modal('<h2>'+({all:'All contacts',good:'Good outcomes',call:'Calls'}[k]||'Contacts')+', '+mLab(ym)+'</h2><p class="sub">'+l.length+' contacts. Tap a row for the conversation.</p>'+(l.length?tbl(['Date','Customer','How','Purpose','What was said','Outcome'],l.slice(0,300).map(x=>['class="row" data-a="oconv:'+esc(x.c)+'"',[esc(dfmt(x.d))+' '+esc(x.tm||''),cnp(x.c),esc(x.ch),esc(OTL[x.type]||x.type),x.said?esc(ocShort(x.said,80)):'<span class="sub">Not recorded</span>',ocOutBtn(x)]])):'<p class="sub">Nothing yet.</p>')+(l.length>300?'<p class="sub">Showing the latest 300.</p>':'')+done,1)}
+/* ======================= SOCIAL MEDIA ACTIVITY ======================= */
+const SMT=[['dmr','DM replied'],['dmf','DM follow-up'],['dmo','DM outreach sent'],['cmr','Comment replied']],SMTL=Object.fromEntries(SMT),
+SMN=['Instagram','Facebook','TikTok','YouTube'],SMO=['No reply yet','Replied','Interested','Moved to WhatsApp','Ordered','Not interested'],SGOOD=['Replied','Interested','Moved to WhatsApp','Ordered'];
+const sml=()=>{if(!Array.isArray(S.sml))S.sml=[];return S.sml};
+const svis=x=>window.MT_ROLE!='front'||!x.c||dvis({c:x.c});
+const sl=()=>sml().filter(svis);
+const nn=x=>+x.n||1,sumN=l=>l.reduce((s,x)=>s+nn(x),0);
+const ident=x=>(x.c||'')+'|'+String(x.h||'').toLowerCase().trim()+'|'+x.net;
+const hasId=x=>!!(x.c||String(x.h||'').trim());
+const pend=(l,x)=>x.next&&hasId(x)&&!l.some(y=>y!==x&&ident(y)==ident(x)&&(y.d+(y.tm||''))>(x.d+(x.tm||'')));
+const smWho=()=>String((oc().cfg.who||'Team')).split(',')[0].trim()||'Team';
+const defOut=t=>t=='dmr'||t=='cmr'?'Replied':'No reply yet';
+function smForm(id,type){const e=id?sml().find(x=>x.id==id):null;if(id&&!e)return;const t0=e?e.type:(type||'dmr');
+ form({t:e?'Edit social media activity':'Log social media activity',f:[['d','Date','date'],['net','Platform','sel',SMN],['type','What happened','sel',SMT],['n','How many (use more than 1 to log a batch)','number'],['h','Their name, handle or number (optional)'],['who','Who did it'],['said','What was said (optional)','area'],['out','Outcome','sel',SMO],['next','Follow-up date (needs a name, handle or number)','date']],
+ v:e?{d:e.d,net:e.net,type:e.type,n:nn(e),h:e.h||'',who:e.who||'',said:e.said||'',out:e.out,next:e.next||''}:{d:T,net:SMN[0],type:t0,n:1,h:'',who:smWho(),said:'',out:defOut(t0),next:''},
+ del:e&&window.MT_ROLE=='admin'?()=>{const i=sml().indexOf(e);if(i>=0)sml().splice(i,1)}:null,
+ check:r=>!/^\d{4}-\d{2}-\d{2}$/.test(r.d||'')?'Choose the date.':'',
+ ok:r=>{const n=Math.min(Math.max(Math.round(+r.n||1),1),500),h=String(r.h||'').trim().slice(0,120),dg3=h.replace(/\D/g,''),m=dg3.length>=7&&S.customers.find(c=>String(c.phone||'').replace(/\D/g,'').slice(-9)==dg3.slice(-9)||String(c.phone2||'').replace(/\D/g,'').slice(-9)==dg3.slice(-9)),
+  rec={id:e?e.id:uid('s'),d:r.d,tm:e?e.tm:new Date().toTimeString().slice(0,5),net:SMN.includes(r.net)?r.net:SMN[0],type:SMTL[r.type]?r.type:'dmr',n,h,c:m?m.id:(e&&e.c&&e.h==h?e.c:''),who:String(r.who||'').trim().slice(0,60),said:String(r.said||'').trim().slice(0,1500),out:SMO.includes(r.out)?r.out:'No reply yet',next:'',acct:e?e.acct:(window.MT_ROLE=='front'?'Front desk':'Admin')};
+  rec.next=hasId(rec)&&/^\d{4}-\d{2}-\d{2}$/.test(r.next||'')?r.next:(hasId(rec)&&/^No reply/.test(rec.out)&&rec.type!='cmr'?addD(rec.d,2):'');
+  if(e)Object.assign(e,rec);else sml().push(rec)}})}
+const rowS=x=>['class="row" data-a="smed:'+esc(x.id)+'"',[esc(dfmt(x.d))+' '+esc(x.tm||''),esc(x.net),esc(SMTL[x.type]||x.type)+(nn(x)>1?' <b>\u00D7'+nn(x)+'</b>':''),x.h?esc(x.c?((S.customers.find(c=>c.id==x.c)||{}).name||x.h):x.h):'<span class="sub">Not recorded</span>',esc(x.who||'')+(x.acct?'<br><small class="sub">'+esc(x.acct)+'</small>':''),x.said?esc(ocShort(x.said,80)):'<span class="sub">\u2013</span>',chip(x.out,SGOOD.includes(x.out)?'g':/Not/.test(x.out)?'b':'t'),x.next?(x.next<=T?chip(dfmt(x.next),'a'):esc(dfmt(x.next))):'']];
+const SH=['Date','Platform','Type','Who','By','What was said','Outcome','Follow-up'];
+const SF={q:'',t:'',p:''};
+function smLogList(){const q=SF.q.toLowerCase().trim();let l=sl().filter(x=>(!SF.t||x.type==SF.t)&&(!SF.p||x.net==SF.p)&&(!q||String(x.h||'').toLowerCase().includes(q)||String(x.said||'').toLowerCase().includes(q)||String(x.who||'').toLowerCase().includes(q))).sort((a,b)=>(b.d+(b.tm||'')).localeCompare(a.d+(a.tm||'')));
+ const n=F.smn||40;return l.length?tbl(SH,l.slice(0,n).map(rowS))+(l.length>n?'<div class="sub">Showing '+n+' of '+l.length+'. Scroll down for more.</div>':'<p class="sub">'+l.length+' entries logged.</p>'):'<p class="sub">Nothing logged yet. Tap one of the buttons above to log your first DM or comment.</p>'}
+function smMonthData(ym){const l=sl().filter(x=>x.d.slice(0,7)==ym),by=t=>sumN(l.filter(x=>x.type==t));return{l,dmr:by('dmr'),dmf:by('dmf'),dmo:by('dmo'),cmr:by('cmr'),tot:sumN(l),wa:sumN(l.filter(x=>x.out=='Moved to WhatsApp')),ppl:new Set(l.filter(hasId).map(ident)).size}}
+function smTop(){const l=sl(),td=sumN(l.filter(x=>x.d==T)),wk=sumN(l.filter(x=>x.d>=addD(T,-6))),m=smMonthData(TM),od=l.filter(x=>pend(l,x)&&x.next<T).length,tl=(a,b,c,k)=>kt(a,b,c,'smstat:'+k);
+ return '<section class="panel"><div class="ph"><div><h2>Social media activity</h2><p class="sub">Log the DMs and comments you handle so you can see how much outreach is happening on each platform. Log one at a time, or set How many to log a batch in one go.</p></div></div><div class="tools"><button class="btn" data-a="smlog:dmr">DM replied</button><button class="btn" data-a="smlog:dmf">DM follow-up</button><button class="btn" data-a="smlog:dmo">DM outreach sent</button><button class="btn" data-a="smlog:cmr">Comment replied</button></div>'+
+ '<div class="strip" style="margin-top:12px">'+tl('Today',td,'actions logged','today')+tl('This week',wk,'last 7 days','week')+tl('DMs replied',m.dmr,MNL[+TM.slice(5)-1],'dmr')+tl('DM follow-ups',m.dmf,MNL[+TM.slice(5)-1],'dmf')+tl('Comments replied',m.cmr,MNL[+TM.slice(5)-1],'cmr')+tl('DM outreach sent',m.dmo,MNL[+TM.slice(5)-1],'dmo')+tl('Moved to WhatsApp',m.wa,'this month','wa')+tl('Follow-ups overdue',od,'past their date','over')+'</div></section>'}
+function smBottom(){PROV.s=smHtml;return '<section class="panel"><div class="stickybar"><div class="ph"><div><h2>Activity log</h2></div><button class="btn" data-a="smlog:dmr">Log activity</button></div><div class="tools"><input id="smq" type="search" placeholder="Search name, handle or what was said" value="'+esc(SF.q)+'"><select id="smt"><option value="">All types</option>'+SMT.map(t=>'<option value="'+t[0]+'"'+(SF.t==t[0]?' selected':'')+'>'+t[1]+'</option>').join('')+'</select><select id="smp"><option value="">All platforms</option>'+SMN.map(p=>'<option'+(SF.p==p?' selected':'')+'>'+p+'</option>').join('')+'</select></div></div><div id="smlist">'+smLogList()+'</div></section><section class="panel"><div id="calwrap-s">'+smHtml()+'</div></section>'}
+function smHtml(){const L=sl(),ym=getYM('s'),Y=ym.slice(0,4),cnt={},fu={};
+ L.forEach(x=>{cnt[x.d]=(cnt[x.d]||0)+nn(x);if(pend(L,x))fu[x.next]=(fu[x.next]||0)+1});
+ const minY=L.length?+L.map(x=>x.d).sort()[0].slice(0,4):TY,a=smMonthData(ym),b=smMonthData(shiftM(ym,-1)),dim=dimOf(ym),elapsed=ym<TM?dim:ym==TM?+T.slice(8):0;
+ const byD={};a.l.forEach(x=>byD[x.d]=(byD[x.d]||0)+nn(x));const days=Object.keys(byD),best=days.sort((p,q)=>byD[q]-byD[p])[0];
+ const due=Object.keys(fu).filter(d=>d.slice(0,7)==ym).reduce((s,d)=>s+fu[d],0);
+ const out=a.l.filter(x=>x.type=='dmo'||x.type=='dmf'),rep=sumN(out.filter(x=>SGOOD.includes(x.out)));
+ const pt=SMN.map(p=>{const q=a.l.filter(x=>x.net==p),by=t=>sumN(q.filter(x=>x.type==t));return['',[esc(p),by('dmr'),by('dmf'),by('dmo'),by('cmr'),'<b>'+sumN(q)+'</b>']]});
+ const pm={};a.l.forEach(x=>{const k=x.who||'Not recorded',r=pm[k]=pm[k]||{dmr:0,dmf:0,dmo:0,cmr:0,t:0};r[x.type]+=nn(x);r.t+=nn(x)});
+ const prow=Object.entries(pm).sort((p,q)=>q[1].t-p[1].t).map(([k,r])=>['',[esc(k),r.dmr,r.dmf,r.dmo,r.cmr,'<b>'+r.t+'</b>']]);
+ const H=['~DMs replied','~DM follow-ups','~DM outreach','~Comments','~Total'];
+ const yrows=[];for(let m=1;m<=12;m++){const k=Y+'-'+pad(m),d=smMonthData(k);yrows.push(['class="row" data-a="calset:s:'+k+'"',[MNL[m-1]+(k==TM?' (now)':''),d.dmr,d.dmf,d.dmo,d.cmr,d.wa,'<b>'+d.tot+'</b>']])}
+ const yl=L.filter(x=>x.d.slice(0,4)==Y),tk=(a2,k2)=>sumN(yl.filter(x=>x.type==k2));
+ const ml=(t,n,s,k)=>kt(t,n,s,'smlist:'+ym+':'+k);
+ return '<h2>Social media calendar and insights</h2><p class="sub">Pick a month and year. Each day shows how many DMs and comments were handled. Tap a day for the list.</p>'+calGrid('s',cnt,fu,'smd',minY)+
+ '<h3 style="font-size:16px;margin:16px 0 8px">'+mLab(ym)+'</h3><div class="strip">'+ml('All activity',a.tot,dl(a.tot,b.tot)+' vs '+MS[+shiftM(ym,-1).slice(5)-1],'all')+ml('DMs replied',a.dmr,dl(a.dmr,b.dmr)+' vs last month','dmr')+ml('DM follow-ups',a.dmf,dl(a.dmf,b.dmf)+' vs last month','dmf')+ml('DM outreach sent',a.dmo,dl(a.dmo,b.dmo)+' vs last month','dmo')+ml('Comments replied',a.cmr,dl(a.cmr,b.cmr)+' vs last month','cmr')+ml('Moved to WhatsApp',a.wa,a.tot?Math.round(a.wa/a.tot*100)+'% of activity':'','wa')+kt('Reply rate on our outreach',sumN(out)?Math.round(rep/sumN(out)*100)+'%':'n/a',rep+' of '+sumN(out)+' got a good reply')+kt('People tracked',a.ppl,'with a name or handle')+kt('Active days',days.length+' of '+elapsed,best?'best day '+byD[best]+' on '+dfmt(best):'')+kt('Average per active day',days.length?(a.tot/days.length).toFixed(1):'0','')+kt('Follow-ups due',due,'set for this month')+'</div>'+
+ '<div class="grid"><section class="panel"><h3 style="font-size:16px;margin:0 0 6px">By platform</h3>'+(a.tot?tbl(['Platform',...H],pt):'<p class="sub">Nothing logged this month.</p>')+'</section><section class="panel"><h3 style="font-size:16px;margin:0 0 6px">By person</h3>'+(prow.length?tbl(['Person',...H],prow):'<p class="sub">Nothing logged this month.</p>')+'</section></div>'+
+ '<h3 style="font-size:16px;margin:16px 0 4px">Year '+Y+'</h3><p class="sub">'+sumN(yl)+' actions: '+tk(0,'dmr')+' DMs replied, '+tk(0,'dmf')+' follow-ups, '+tk(0,'dmo')+' outreach, '+tk(0,'cmr')+' comments. Tap a month to open it above.</p>'+tbl(['Month','~DMs replied','~DM follow-ups','~DM outreach','~Comments','~To WhatsApp','~Total'],yrows)}
+function smList(title,l){l=[...l].sort((a,b)=>(b.d+(b.tm||'')).localeCompare(a.d+(a.tm||'')));modal('<h2>'+esc(title)+'</h2><p class="sub">'+sumN(l)+' actions in '+l.length+' entries. Tap a row to edit it.</p>'+(l.length?tbl(SH,l.slice(0,300).map(rowS)):'<p class="sub">Nothing here yet.</p>')+(l.length>300?'<p class="sub">Showing the latest 300.</p>':'')+'<div class="tools" style="margin-top:14px"><button class="btn" data-a="close">Done</button><button class="btn alt" data-a="smlog:dmr">Log activity</button></div>',1)}
+function smStat(k){const L=sl(),m=TM,mo=L.filter(x=>x.d.slice(0,7)==m);
+ const sets={today:['Today',L.filter(x=>x.d==T)],week:['This week',L.filter(x=>x.d>=addD(T,-6))],dmr:['DMs replied, '+mLab(m),mo.filter(x=>x.type=='dmr')],dmf:['DM follow-ups, '+mLab(m),mo.filter(x=>x.type=='dmf')],cmr:['Comments replied, '+mLab(m),mo.filter(x=>x.type=='cmr')],dmo:['DM outreach sent, '+mLab(m),mo.filter(x=>x.type=='dmo')],wa:['Moved to WhatsApp, '+mLab(m),mo.filter(x=>x.out=='Moved to WhatsApp')],over:['Follow-ups overdue',L.filter(x=>pend(L,x)&&x.next<T)]};
+ if(sets[k])smList(sets[k][0],sets[k][1])}
+function smDay(d){const L=sl(),l=L.filter(x=>x.d==d),due=L.filter(x=>pend(L,x)&&x.next==d),by=t=>sumN(l.filter(x=>x.type==t));
+ modal('<h2>'+esc(dfmt(d))+', '+d.slice(0,4)+'</h2><p class="sub">'+sumN(l)+' actions: '+by('dmr')+' DMs replied, '+by('dmf')+' follow-ups, '+by('dmo')+' outreach, '+by('cmr')+' comments. Tap a row to edit it.</p>'+(l.length?tbl(SH,l.sort((a,b)=>(b.tm||'').localeCompare(a.tm||'')).map(rowS)):'<p class="sub">Nothing logged on this day.</p>')+(due.length?'<h3 style="font-size:16px;margin:14px 0 8px">Follow-ups due ('+due.length+')</h3>'+tbl(SH,due.map(rowS)):'')+'<div class="tools" style="margin-top:14px"><button class="btn" data-a="close">Done</button><button class="btn alt" data-a="smlog:dmr">Log activity</button></div>',1)}
+/* ---------- wire into the app ---------- */
+const _vo30=V.outreach;V.outreach=()=>_vo30()+ocPanel();
+const _vs30=V.socialmedia;V.socialmedia=()=>smTop()+smBottom()+_vs30();
+const _a30=act;act=function(a){const[k,...r]=String(a).split(':'),v=r.join(':');
+ if(['cal','calset','ocd','oml','smlog','smed','smstat','smd','smlist'].includes(k)){if(!signed())return;
+  if(k=='cal'){const[id,w]=v.split(':');if(!PROV[id])return;const ym=getYM(id);CAL[id]=w=='prev'?shiftM(ym,-1):w=='next'?shiftM(ym,1):TM;calRefresh(id);return}
+  if(k=='calset'){const[id,...q]=v.split(':'),ym=q.join(':');if(PROV[id]&&/^\d{4}-\d{2}$/.test(ym)){CAL[id]=ym;calRefresh(id)}return}
+  if(k=='ocd'){if(/^\d{4}-\d{2}-\d{2}$/.test(v))ocDay(v);return}
+  if(k=='oml'){const[ym,w]=v.split(':');if(/^\d{4}-\d{2}$/.test(ym))ocMonthList(ym,w);return}
+  if(k=='smlog'){smForm('',v);return}
+  if(k=='smed'){smForm(v);return}
+  if(k=='smstat'){smStat(v);return}
+  if(k=='smd'){if(/^\d{4}-\d{2}-\d{2}$/.test(v))smDay(v);return}
+  if(k=='smlist'){const[ym,t]=v.split(':'),l=sl().filter(x=>x.d.slice(0,7)==ym);smList(({all:'All activity',dmr:'DMs replied',dmf:'DM follow-ups',dmo:'DM outreach sent',cmr:'Comments replied',wa:'Moved to WhatsApp'}[t]||'Activity')+', '+mLab(ym),t=='all'?l:t=='wa'?l.filter(x=>x.out=='Moved to WhatsApp'):l.filter(x=>x.type==t));return}}
+ return _a30.apply(this,arguments)};
+document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset)return;
+ if(t.dataset.cal){const[id,w]=t.dataset.cal.split(':');if(!PROV[id])return;let ym=getYM(id);ym=w=='m'?ym.slice(0,4)+'-'+t.value:t.value+'-'+ym.slice(5);CAL[id]=ym;calRefresh(id);return}
+ if(t.id=='smt'||t.id=='smp'){SF[t.id=='smt'?'t':'p']=t.value;F.smn=40;const b=document.getElementById('smlist');if(b)b.innerHTML=smLogList()}});
+document.addEventListener('input',e=>{const t=e.target;if(t&&t.id=='smq'){SF.q=t.value;F.smn=40;const b=document.getElementById('smlist');if(b)b.innerHTML=smLogList()}});
+document.addEventListener('scroll',e=>{const t=e.target;if(!t||t.id!='smlist')return;if(t.scrollTop+t.clientHeight>=t.scrollHeight-160){F.smn=(F.smn||40)+40;const k=t.scrollTop;t.innerHTML=smLogList();t.scrollTop=k}},true);
+window.__v30={smForm,ocHtml,smHtml,smMonthData,CAL};
 })();
 
 </script></body></html>
