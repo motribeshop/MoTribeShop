@@ -97,6 +97,7 @@ body.locked>*:not(#lock):not(script):not(style):not(link){display:none!important
 #lke{min-height:20px;color:#F09A88!important;font-weight:600}
 #lkv{color:#6f7f83;font-size:11px}
 body.fd #stat,body.fd .hr [data-a="tecx"],body.fd .hr [data-a="export"],body.fd header [data-t="settings"],body.fd [data-a="stkask"],body.fd [data-a="stkload"]{display:none!important}
+@media (max-width:700px){.btn.sm{padding:9px 13px;min-height:38px}.lk{display:inline-block;padding:9px 4px}}
 </style></head><body class="locked">
 <div id="lock" role="dialog" aria-modal="true" aria-labelledby="lkh"><form id="lkf" autocomplete="on" novalidate>
 <img id="lkimg" alt="Mo Tribe" width="72" height="72">
@@ -622,7 +623,7 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
 const STK=[['Fugu fabric, 6 yards (\u20B5750)','Fabric',59,750,540],['Fugu fabric, 6 yards (\u20B5850)','Fabric',6,850,400],['Fugu fabric, 6 yards (\u20B51,100)','Fabric',10,1100,750],['Fugu fabric, 4 yards (\u20B5500)','Fabric',35,500,360],['Fugu fabric, 4 yards (\u20B5570)','Fabric',0,570,440],['Fugu fabric, 4 yards (\u20B5750)','Fabric',4,750,540],['Fugu fabric, 2 yards (\u20B5250)','Fabric',25,250,180],['Posara clutch','Clutch',28,450,190],['Nasika bag, big','Bag',51,700,310],['Nasika bag, small','Bag',39,600,220],['Zahara bag, small','Bag',92,500,200],['Zahara bag, corporate big','Bag',10,600,280],['Fugu Ethnical bag','Bag',9,700,320],['Back pack, big','Bag',3,850,320,'Cost 320 was given once for both back packs. Confirm each.'],['Back pack, small','Bag',2,600,320,'Cost 320 was given once for both back packs. Confirm each.']];
 function ensureStock(){if(!S.stock.length&&!S.stockSeeded){S.stock=STK.map(x=>({n:x[0],cat:x[1],q:x[2],min:3,cost:x[4],price:x[3],lead:0,note:x[5]||''}));S.stockSeeded=true;}}
 function ensureMore(){S.prefs=S.prefs||{help:true,welcome:true,waDaily:15};S.wlog=S.wlog||[];S.socials.forEach(s=>{if(s.k=='gbp'&&!s.url)s.url='https://business.google.com/';if(s.k=='gm')s.url='https://www.google.com/maps/place/Mo+Tribe/@5.6269533,-0.2305612,1127m/data=!3m2!1e3!4b1!4m6!3m5!1s0xfdf996162592d57:0xe7e9526090dda3dd!8m2!3d5.626948!4d-0.2279809!16s%2Fg%2F11h4y5fvzr';if(s.k=='wa'||s.k=='wc')s.status='In use daily'});if(S.biz)S.biz.name='Mo Tribe'}
-function mAct(k,v){if(k=='mcrefresh')lvLoad();else if(k=='calm'){if(v=='0')LIVE.cm=T.slice(0,7);else{const[y,m]=LIVE.cm.split('-').map(Number),d=new Date(y,m-1+(+v),1);LIVE.cm=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}render()}
+function mAct(k,v){if(k=='mcrefresh')window.mcRefresh();else if(k=='calm'){if(v=='0')LIVE.cm=T.slice(0,7);else{const[y,m]=LIVE.cm.split('-').map(Number),d=new Date(y,m-1+(+v),1);LIVE.cm=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}render()}
 else if(k=='calday'){LIVE.sel=LIVE.sel==v?'':v;render()}
 else if(k=='help'){S.prefs.help=S.prefs.help===false;save();render()}
 else if(k=='hidewelcome'){S.prefs.welcome=false;save();render()}
@@ -638,6 +639,18 @@ const pdate=s=>{const d=String(s||'').replace(/\D/g,'').slice(0,8);return d.leng
 async function lvAds(){if(!(window.claude&&claude.use))return;LIVE.adsSt='loading';rs3();try{const p=await lvCall('getAnalyticsDataByMetrics',{brandId:MCP_BRAND,from:addD(T,-60)+'T00:00:00+00:00',to:T+'T23:59:59+00:00',metrics:['FADE04','FADE06','FADE08','FADE13','FADE15','FADE11','FADE16','FADE70','FADE148','FADE147','FADE03']});const m={};(p.rows||[]).forEach(r=>{const id=r[10]||r[0],d=pdate(r[2]),c=+r[3]||0,a=m[id]=m[id]||{id,name:r[0]||'Ad',camp:r[1]||'',spend:0,spend30:0,reach:0,clicks:0,msgs:0,boost:r[8]||'',thumb:r[9]||'',last:''};a.spend+=c;if(d>=addD(T,-29))a.spend30+=c;a.reach+=+r[6]||0;a.clicks+=+r[5]||0;a.msgs+=+r[7]||0;if(c>0&&d>a.last)a.last=d});LIVE.ads=Object.values(m).sort((a,b)=>b.last<a.last?-1:1);LIVE.adsSt=LIVE.ads.length?'live':'none'}catch(e){LIVE.adsSt=e.code=='nomcp'?'nomcp':'err'}rs3()}
 const rs3=()=>{if(cur=='boosts')render()};
 const _lvLoad=lvLoad;lvLoad=async function(){await _lvLoad();lvAds()};
+window.mcRefresh=async function(){
+if(window.__mcBusy)return;window.__mcBusy=1;
+const tell=m=>{const el=document.getElementById('cctoast');if(!el)return;el.textContent=m;el.classList.add('on');clearTimeout(window.__mcT);window.__mcT=setTimeout(()=>el.classList.remove('on'),4500)};
+const btns=()=>[...document.querySelectorAll('[data-a=mcrefresh]')],lab=btns().map(b=>b.textContent);
+btns().forEach(b=>{b.textContent='Refreshing...';b.disabled=true});
+try{
+if(window.claude&&claude.use){await Promise.race([lvLoad(),new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),30000))]);
+tell(LIVE.st=='live'?'Metricool refreshed at '+LIVE.at+'.':LIVE.st=='nomcp'?'Turn the Metricool connector on in Claude, then press Refresh again.':'Metricool did not answer. Showing the last saved copy.')}
+else if(typeof SY!=='undefined'&&SY.sb&&SY.user){await syMetrics();tell('Refreshed from the cloud copy ('+MC_SRC+').')}
+else tell('Live Metricool numbers load only when this page is opened in Claude with the Metricool connector on. Showing the last saved copy ('+MC_SRC+').')
+}catch(e){window.__mcErr=e&&e.message;tell(e&&e.message=='timeout'?'Metricool took too long. Showing the last saved copy.':'Refresh did not finish. Try again in a moment.')}
+finally{window.__mcBusy=0;if(LIVE.st=='loading')LIVE.st='err';if(['social','connect','boosts'].includes(cur))render();else btns().forEach((b,i)=>{b.textContent=lab[i]||'Refresh';b.disabled=false})}};
 /* names */
 const _cn=cn;
 cn=id=>{const c=S.customers.find(x=>x.id==id);return c?`<button class="lk" data-c="${c.id}">${esc(c.name)}${c.biz&&c.biz!=c.name?' <small>('+esc(c.biz)+')</small>':''}</button>`:'Unknown'};
@@ -697,7 +710,7 @@ AL.customers.lane=['lane','region','market'];Object.assign(AL.customers,{email:[
 const _vd=V.debtors;V.debtors=()=>{const o=S.customers.filter(c=>+c.owed0).sort((a,b)=>b.owed0-a.owed0),ow=o.filter(c=>c.owed0>0);return _vd()+`<section class="panel"><div class="ph"><div><h2>Opening balances from the old invoice system</h2><p class="sub">${ow.length} customers owe ${fm(sum(ow,c=>c.owed0))}. Negative amounts are credit held for the customer. Clear a balance by editing the customer.</p></div></div>${o.length?tbl(['Customer','Phone','~Balance','Notes'],o.map(c=>['',[cn(c.id),esc(c.phone||''),(c.owed0<0?'<span class="chip g">credit</span> ':'')+fm(Math.abs(c.owed0)),esc(String(c.notes||'').slice(0,80))]])):'<p class="sub">No opening balances loaded.</p>'}</section>`};
 
 /* ===== v10: Excel and Sheets import, debtors import, one version ===== */
-const APP_VERSION='v32 \u00B7 10 Dec 2026, Card payments and compact add item';
+const APP_VERSION='v33 \u00B7 11 Dec 2026, Refresh button, Revenue calendar and touch sizes';
 Object.assign(AL.customers,{name:AL.customers.name.concat(['clientname','businessname','company']),phone:AL.customers.phone.concat(['contactnumber','contactno','phonenumber','telephone']),city:AL.customers.city.concat(['address']),notes:AL.customers.notes.concat(['phonenote','alsolistedas']),bal:AL.customers.bal.concat(['balanceowed','amountowed'])});
 AL.debtors={name:['clientname','name','customer','client','businessname'],phone:['contactnumber','phone','mobile','tel','number'],addr:['address','location'],inv:['unpaidinvoices','invoices','unpaid'],email:['email','emailaddress','mail'],bal:['balanceowed','balance','owed','amountowed','amount']};
 TPL.debtors=['client name,contact number,address,unpaid invoices,balance owed','World Local Art,0536473138,Accra,1,39480'];
@@ -2077,7 +2090,7 @@ const _vo30=V.outreach;V.outreach=()=>_vo30()+ocPanel();
 const _vs30=V.socialmedia;V.socialmedia=()=>smTop()+smBottom()+_vs30();
 const _a30=act;act=function(a){const[k,...r]=String(a).split(':'),v=r.join(':');
  if(['cal','calset','ocd','oml','smlog','smed','smstat','smd','smlist'].includes(k)){if(!signed())return;
-  if(k=='cal'){const[id,w]=v.split(':');if(!PROV[id])return;const ym=getYM(id);CAL[id]=w=='prev'?shiftM(ym,-1):w=='next'?shiftM(ym,1):TM;calRefresh(id);return}
+  if(k=='cal'){const[id,w]=v.split(':');if(!PROV[id])return _a30.apply(this,arguments);const ym=getYM(id);CAL[id]=w=='prev'?shiftM(ym,-1):w=='next'?shiftM(ym,1):TM;calRefresh(id);return}
   if(k=='calset'){const[id,...q]=v.split(':'),ym=q.join(':');if(PROV[id]&&/^\d{4}-\d{2}$/.test(ym)){CAL[id]=ym;calRefresh(id)}return}
   if(k=='ocd'){if(/^\d{4}-\d{2}-\d{2}$/.test(v))ocDay(v);return}
   if(k=='oml'){const[ym,w]=v.split(':');if(/^\d{4}-\d{2}$/.test(ym))ocMonthList(ym,w);return}
